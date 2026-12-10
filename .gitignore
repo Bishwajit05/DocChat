@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+out/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+uploads/
+coverage/
+next-env.d.ts
+
+# assignment brief (not part of the product)
+ViralLens_*.pdf
