@@ -159,6 +159,14 @@ describe("1. Grounded answers with sources, or 'not found'", () => {
     assertAbstained((await alice.ask("What is the unit price of SKU-9999?")).message);
   });
 
+  test("overview questions get a cited summary instead of 'not found'", async () => {
+    for (const q of ["what is the doc about??", "Give me a summary of the doc"]) {
+      const { message } = await alice.ask(q);
+      assertAnswer(message, /PTO|paid time off/i);
+      assert.ok(message.citations.length >= 3, `${q}: summary draws on several parts of the document`);
+    }
+  });
+
   test("follow-up questions use the conversation", async () => {
     const first = await alice.ask("What is the daily hotel limit?");
     assertAnswer(first.message, /\$?250/);

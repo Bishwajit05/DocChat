@@ -7,6 +7,7 @@ import { withUser } from "../db/pool.js";
 import { env } from "../env.js";
 import { logger } from "../lib/logger.js";
 import { embed, rerank, rerankAvailable } from "./voyage.js";
+import { matchKey } from "./title.js";
 
 export type RetrievedChunk = {
   chunkId: string;
@@ -97,4 +98,69 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
   const kept = ranked.filter((c) => c.rerankScore >= minScore).slice(0, topK);
   logger.debug({ candidates: fused.length, kept: kept.length, best: ranked[0]?.rerankScore }, "retrieval");
   return kept;
+}
+
+// ---------- overview questions ----------
+// "What is this document about?" matches no single passage closely, so the relevance cutoff would always abstain.
+// For those questions we skip search and hand over passages spread across the document, in reading order.
+
+// Only questions about a whole document; "what does the handbook say about PTO?" stays a normal search.
+const DOC = String.raw`(?:it|this|that|these|the|my|all(?: the| my)?)?\s*(?:docs?|documents?|files?|pdfs?|handbook|reports?|contracts?|manuals?|policy|policies|uploads?)?`;
+const END = String.raw`\s*[?.!]*\s*$`;
+const OVERVIEW = [
+  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:give me|write|provide)?\s*(?:a|an)?\s*(?:short|brief|quick|high-level)?\s*(?:summary|overview|tl;?dr|gist|outline)(?:\s+of)?\s*${DOC}${END}`, "i"),
+  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:summari[sz]e|outline|describe)\s*${DOC}${END}`, "i"),
+  new RegExp(String.raw`\bwhat(?:'s| is| are)?\s+${DOC}\s+(?:about|for)${END}`, "i"),
+  new RegExp(String.raw`\bwhat (?:do|does)\s+${DOC}\s+(?:cover|contain|include|say|talk about)${END}`, "i"),
+  new RegExp(String.raw`\b(?:main|key) (?:points|topics|ideas|takeaways)(?:\s+(?:of|in|from))?\s*${DOC}${END}`, "i"),
+];
+
+export const isOverviewQuestion = (q: string) => OVERVIEW.some((re) => re.test(q));
+
+export async function overviewChunks(
+  userId: string,
+  question: string,
+  opts: { perDoc?: number; maxDocs?: number } = {},
+): Promise<RetrievedChunk[]> {
+  const perDoc = opts.perDoc ?? 8;
+  const maxDocs = opts.maxDocs ?? 3;
+  return withUser(userId, async (db) => {
+    const { rows: docs } = await db.query<{ id: string; title: string; vid: string }>(
+      `SELECT id, title, current_version_id AS vid FROM documents
+        WHERE user_id = $1 AND current_version_id IS NOT NULL ORDER BY updated_at DESC`,
+      [userId],
+    );
+    // Prefer documents the question names ("summarize the handbook"); otherwise the most recent ones.
+    const q = question.toLowerCase();
+    const named = docs.filter((d) => {
+      const key = matchKey(d.title);
+      return key.length >= 3 && q.includes(key);
+    });
+    const chosen = (named.length ? named : docs).slice(0, maxDocs);
+    if (chosen.length === 0) return [];
+
+    const { rows: all } = await db.query<{ id: string; documentId: string; ordinal: number }>(
+      `SELECT id, document_id AS "documentId", ordinal FROM chunks
+        WHERE user_id = $1 AND version_id = ANY($2::uuid[]) ORDER BY document_id, ordinal`,
+      [userId, chosen.map((d) => d.vid)],
+    );
+    const pick: string[] = [];
+    for (const d of chosen) {
+      const list = all.filter((c) => c.documentId === d.id);
+      const step = Math.max(1, list.length / perDoc);
+      for (let i = 0; i < Math.min(perDoc, list.length); i++) pick.push(list[Math.floor(i * step)]!.id);
+    }
+    const { rows } = await db.query<RetrievedChunk>(
+      `SELECT c.id AS "chunkId", c.document_id AS "documentId", d.title AS "documentTitle", v.version_no AS "versionNo",
+              c.kind, c.page_start AS "pageStart", c.page_end AS "pageEnd", c.heading_path AS "headingPath",
+              c.content, 0::float8 AS "fusedScore", NULL::float8 AS "rerankScore"
+         FROM chunks c
+         JOIN documents d ON d.id = c.document_id
+         JOIN document_versions v ON v.id = c.version_id
+        WHERE c.user_id = $1 AND c.id = ANY($2::uuid[])
+        ORDER BY d.updated_at DESC, c.ordinal`,
+      [userId, pick],
+    );
+    return rows;
+  });
 }

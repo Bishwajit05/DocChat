@@ -6,6 +6,7 @@ import type { DocItem, DoclingDocument } from "../src/services/docling.js";
 import { matchKey } from "../src/services/title.js";
 import { scanForInjection } from "../src/services/warnings.js";
 import { numbersIn, unsupportedNumbers } from "../src/services/answer.js";
+import { isOverviewQuestion } from "../src/services/retrieve.js";
 
 // ---------- helpers to build a small DoclingDocument ----------
 const cell = (text: string, header = false) => ({ text, column_header: header, row_header: false });
@@ -106,5 +107,33 @@ describe("Grounded or nothing: number check", () => {
     assert.deepEqual(unsupportedNumbers("You get 22 days of PTO.", cited), []);
     assert.deepEqual(unsupportedNumbers("You get 15 days of PTO.", cited), ["15"]);
     assert.deepEqual(unsupportedNumbers("Over two years that is 44 days.", cited), ["44"], "arithmetic is not evidence");
+  });
+});
+
+describe("Overview questions skip the relevance cutoff, specific ones don't", () => {
+  test("whole-document questions are recognised", () => {
+    for (const q of [
+      "what is the doc about??",
+      "Give me a summary of the doc",
+      "Summarize this document.",
+      "summarise it",
+      "What are these files about?",
+      "What does the handbook cover?",
+      "What are the main points of my documents?",
+      "tl;dr",
+      "Can you give me a brief overview?",
+    ])
+      assert.ok(isOverviewQuestion(q), q);
+  });
+  test("specific questions still go through search", () => {
+    for (const q of [
+      "What does the handbook say about PTO?",
+      "What is the hotel limit?",
+      "What does section 3.2(b) say?",
+      "Summarize the travel policy for contractors",
+      "What is the policy about remote work?",
+      "Who approves flights?",
+    ])
+      assert.ok(!isOverviewQuestion(q), q);
   });
 });
