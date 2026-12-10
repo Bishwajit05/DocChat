@@ -83,6 +83,7 @@ export function chunkDocument(doc: DoclingDocument): Chunk[] {
       header = lastTable!.header; // continuation of a table split across pages
       continued = true;
     }
+    body = repairMergedCells(body);
     if (header.length === 0 && body.length > 1) {
       // No marked header: treat the first row as one so every split part stays labelled.
       header = [body[0]!];
@@ -167,6 +168,30 @@ const isValue = (s: string) => /^[\s(]*[-+]?[$€£¥]?\s*\d[\d,]*(\.\d+)?\s*%?\
 function looksLikeData(row: string[], previousHeader: string[] | undefined): boolean {
   const values = row.filter((c, i) => isValue(c) && !(previousHeader && isValue(previousHeader[i] ?? ""))).length;
   return values >= Math.max(1, Math.ceil(row.filter((c) => c.trim()).length / 3));
+}
+
+/**
+ * Near a page break Docling can put two rows' values in one cell and leave the matching cell of the next (or
+ * previous) row empty: "Store 1059 | … | $45,600 $13,500 |" above "Store 1060 | … |  |". A cell that holds exactly
+ * two values, next to an empty cell in the same column, is split back across the two rows. Nothing else changes.
+ */
+export function repairMergedCells(rows: string[][]): string[][] {
+  const out = rows.map((r) => [...r]);
+  const blank = (s: string | undefined) => s !== undefined && s.trim() === "";
+  for (let i = 0; i < out.length; i++) {
+    for (let j = 0; j < out[i]!.length; j++) {
+      const parts = out[i]![j]!.trim().split(/\s+/);
+      if (parts.length !== 2 || !parts.every(isValue)) continue;
+      if (i + 1 < out.length && blank(out[i + 1]![j])) {
+        out[i]![j] = parts[0]!;
+        out[i + 1]![j] = parts[1]!;
+      } else if (i > 0 && blank(out[i - 1]![j])) {
+        out[i - 1]![j] = parts[0]!;
+        out[i]![j] = parts[1]!;
+      }
+    }
+  }
+  return out;
 }
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();

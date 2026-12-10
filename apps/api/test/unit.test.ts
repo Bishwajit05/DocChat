@@ -1,7 +1,7 @@
 // Fast tests for the pure logic behind the product rules. No database, network or API keys.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { chunkDocument } from "../src/services/chunk.js";
+import { chunkDocument, repairMergedCells } from "../src/services/chunk.js";
 import type { DocItem, DoclingDocument } from "../src/services/docling.js";
 import { matchKey } from "../src/services/title.js";
 import { scanForInjection } from "../src/services/warnings.js";
@@ -43,6 +43,20 @@ describe("Tables matter: chunking", () => {
     assert.match(continued.content, /\| SKU-1042 \| \$165\.00 \|/, "row kept whole");
     assert.equal(continued.pageStart, 3, "page number kept");
     assert.equal(continued.headingPath, "Price list");
+  });
+
+  test("a value Docling merged into the row above at a page break goes back to its row", () => {
+    const fixed = repairMergedCells([
+      ["Store 1058", "West", "$37,700"],
+      ["Store 1059", "Central", "$45,600 $13,500"],
+      ["Store 1060", "North", ""],
+    ]);
+    assert.deepEqual(fixed.map((r) => r[2]), ["$37,700", "$45,600", "$13,500"]);
+    const up = repairMergedCells([["A", ""], ["B", "$1 $2"]]);
+    assert.deepEqual(up.map((r) => r[1]), ["$1", "$2"], "merged into the row below");
+    const untouched = [["A", "$1 $2"], ["B", "$3"]];
+    assert.deepEqual(repairMergedCells(untouched), untouched, "no empty neighbour: left alone");
+    assert.deepEqual(repairMergedCells([["A", "Widget model 52"], ["B", ""]]), [["A", "Widget model 52"], ["B", ""]], "text is not split");
   });
 
   test("a data row that Docling mislabels as a header doesn't hide the real header", () => {
