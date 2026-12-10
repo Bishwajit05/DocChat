@@ -9,9 +9,11 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate.ts",
     "migrate:prod": "node dist/db/migrate.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
     "check:keys": "tsx src/scripts/check-keys.ts",
-    "calibrate": "tsx src/scripts/calibrate.ts"
+    "calibrate": "tsx src/scripts/calibrate.ts",
+    "test": "node --import tsx --test test/unit.test.ts",
+    "test:acceptance": "node --import tsx --test --test-concurrency=1 --test-timeout=600000 test/acceptance.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

@@ -89,7 +89,13 @@ function sourceTitle(c: RetrievedChunk): string {
 }
 
 /** Numbers as written: 22, 1,250.00, $300, 3.2. Normalised without separators for comparison. */
-const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+export const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+
+/** Numbers in `answer` that appear in none of `allowed` (cited text, the question, cited page/version). */
+export function unsupportedNumbers(answer: string, allowed: string[]): string[] {
+  const ok = new Set(numbersIn(allowed.join(" ")));
+  return numbersIn(answer).filter((n) => !ok.has(n));
+}
 
 export async function answerQuestion(userId: string, question: string, history: Turn[], ev: AnswerEvents = {}): Promise<AnswerResult> {
   const abstain = (reason: AnswerResult["reason"]): AnswerResult => ({ text: NOT_FOUND_MESSAGE, abstained: true, reason, citations: [] });
@@ -173,12 +179,11 @@ export async function answerQuestion(userId: string, question: string, history: 
 
   // Server-side grounding check.
   // Allowed numbers: those in the cited text, the question, and the cited sources' titles (page and version).
-  const citedTitles = [...markers.keys()].map((i) => sourceTitle(chunks[i]!)).join(" ");
-  const citedNumbers = new Set([...numbersIn(citedTexts.join(" ")), ...numbersIn(question), ...numbersIn(citedTitles)]);
-  const unsupportedNumbers = numbersIn(blocks.map((b) => b.text).join(" ")).filter((n) => !citedNumbers.has(n));
-  if (citations.length === 0 || invalid > 0 || unsupportedNumbers.length > 0) {
+  const citedTitles = [...markers.keys()].map((i) => sourceTitle(chunks[i]!));
+  const unsupported = unsupportedNumbers(blocks.map((b) => b.text).join(" "), [...citedTexts, question, ...citedTitles]);
+  if (citations.length === 0 || invalid > 0 || unsupported.length > 0) {
     logger.info(
-      { citations: citations.length, invalid, unsupportedNumbers: unsupportedNumbers.length },
+      { citations: citations.length, invalid, unsupportedNumbers: unsupported.length },
       "answer failed grounding check; abstaining",
     );
     return abstain("unsupported");
