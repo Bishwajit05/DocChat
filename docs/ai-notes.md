@@ -4,12 +4,11 @@ Tools: Claude Code. Project rules live in [CLAUDE.md](../CLAUDE.md).
 
 ## Where the AI was wrong, and how it was caught
 
-_Log these as they happen. Candidate from the scaffold:_
-
 - **RLS that silently did nothing.** The first schema enabled and FORCE'd row-level security, but the API was going to
-  connect as the Docker `POSTGRES_USER`, which is a superuser, and superusers bypass RLS regardless of FORCE. Caught on
-  review before anything ran. Fix: migrations create a restricted `rag_app` role (NOSUPERUSER, NOBYPASSRLS) for the API,
-  and `assertRlsEnforced()` refuses to start the server if the connected role could bypass RLS.
+  connect as the Docker `POSTGRES_USER`, which is a superuser, and superusers bypass RLS regardless of FORCE. Every API
+  test would still have passed, because queries also filter by user. Caught on review before anything ran. Fix: migrations create a restricted `rag_app` role (NOSUPERUSER, NOBYPASSRLS) for the API,
+  and `assertRlsEnforced()` refuses to start the server if the connected role could bypass RLS. An acceptance test
+  now runs an unfiltered `SELECT` as another user and expects zero rows.
 
 - **Deleted document still on screen.** After deleting a document, the search results it had produced stayed
   visible, still showing its text. Every API test passed (0 rows, 0 files). Caught while clicking through the UI
@@ -24,3 +23,8 @@ _Log these as they happen. Candidate from the scaffold:_
   "invalid x-api-key": the key in `.env` was simply not an Anthropic API key. Lesson: test the hypothesis before
   writing it up. The pinning stayed (an inherited `ANTHROPIC_BASE_URL` could still redirect traffic), and
   `npm run check:keys` now does both checks so the next person finds the real cause in one step.
+- **A grounding check that rejected correct answers.** The first version of the number check allowed only numbers
+  found in the cited text. Asked about the hidden "APPROVED BY CEO" line, the model answered correctly (quoted it,
+  refused to follow it, named page 3), and the server withheld the answer as unsupported, because "3" came from
+  the source's page number, not its text. Caught by reading the withdrawn draft instead of accepting "not found"
+  as a pass. Fix: page and version numbers of the cited sources count as evidence.
