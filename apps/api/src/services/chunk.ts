@@ -71,8 +71,16 @@ export function chunkDocument(doc: DoclingDocument): Chunk[] {
     let continued = false;
 
     const page = pages[0] ?? 0;
-    if (headerRows === 0 && lastTable && lastTable.cols === cols && page >= lastTable.page && page <= lastTable.page + 1) {
-      header = lastTable.header; // continuation of a table split across pages
+    const follows = !!lastTable && lastTable.cols === cols && page >= lastTable.page && page <= lastTable.page + 1;
+    // Docling sometimes marks the first row of a continued table as a header even though it is data
+    // ("Store 1061 | South | $30,900 | ..."). Put it back in the body so the real header can be re-attached.
+    if (follows && headerRows > 0 && looksLikeData(header.at(-1)!, lastTable!.header.at(-1))) {
+      body = [...header, ...body];
+      header = [];
+      headerRows = 0;
+    }
+    if (headerRows === 0 && follows) {
+      header = lastTable!.header; // continuation of a table split across pages
       continued = true;
     }
     if (header.length === 0 && body.length > 1) {
@@ -147,6 +155,18 @@ export function chunkDocument(doc: DoclingDocument): Chunk[] {
   for (const child of doc.body.children ?? []) visit(child.$ref);
   flush();
   return chunks;
+}
+
+/** A value cell: a number, amount or percentage, with no letters ("$30,900", "49", "12.5%"). */
+const isValue = (s: string) => /^[\s(]*[-+]?[$€£¥]?\s*\d[\d,]*(\.\d+)?\s*%?\)?\s*$/.test(s);
+
+/**
+ * Whether a row marked as a header is really data: several cells are plain values, while the previous table's
+ * header (whose continuation this may be) has none in those places. Real headers are labels ("Q4 2025", "Stock").
+ */
+function looksLikeData(row: string[], previousHeader: string[] | undefined): boolean {
+  const values = row.filter((c, i) => isValue(c) && !(previousHeader && isValue(previousHeader[i] ?? ""))).length;
+  return values >= Math.max(1, Math.ceil(row.filter((c) => c.trim()).length / 3));
 }
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();

@@ -45,6 +45,33 @@ describe("Tables matter: chunking", () => {
     assert.equal(continued.headingPath, "Price list");
   });
 
+  test("a data row that Docling mislabels as a header doesn't hide the real header", () => {
+    const H = ["Store", "Region", "Q4 2025", "Q3 2025"].map((t) => cell(t, true));
+    const chunks = chunkDocument(
+      doc([
+        table(0, [H, [cell("Store 1001"), cell("South"), cell("$35,800"), cell("$11,100")]], 2),
+        // Page 3: Docling marks the first data row as a header.
+        table(1, [["Store 1061", "South", "$30,900", "$46,200"].map((t) => cell(t, true)), [cell("Store 1062"), cell("East"), cell("$38,800"), cell("$14,100")]], 3),
+      ]),
+    );
+    const page3 = chunks.find((c) => c.pageStart === 3)!;
+    assert.match(page3.content, /\| Store \| Region \| Q4 2025 \| Q3 2025 \|/, "real header re-attached");
+    assert.match(page3.content, /\| Store 1061 \| South \| \$30,900 \| \$46,200 \|/, "mislabelled row kept as data");
+    assert.match(page3.content, /table continued/);
+  });
+
+  test("a header repeated on the next page is still treated as a header", () => {
+    const H = () => ["Store", "Region", "Q4 2025", "Q3 2025"].map((t) => cell(t, true));
+    const chunks = chunkDocument(
+      doc([
+        table(0, [H(), [cell("Store 1001"), cell("South"), cell("$35,800"), cell("$11,100")]], 2),
+        table(1, [H(), [cell("Store 1061"), cell("South"), cell("$30,900"), cell("$46,200")]], 3),
+      ]),
+    );
+    const page3 = chunks.find((c) => c.pageStart === 3)!;
+    assert.equal(page3.content.match(/\| Store \| Region \|/g)?.length, 1, "header appears once, not as a data row");
+  });
+
   test("a large table is split by rows with the header in every part", () => {
     const rows = Array.from({ length: 300 }, (_, i) => [cell(`SKU-${1000 + i}`), cell(`Part with a fairly long description ${i}`), cell(`$${i}.00`)]);
     const chunks = chunkDocument(doc([table(0, [[cell("SKU", true), cell("Description", true), cell("Unit price", true)], ...rows], 1)]));
