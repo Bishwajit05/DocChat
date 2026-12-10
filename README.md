@@ -142,6 +142,32 @@ questions correct, 32/32 near misses declined, 98% of cited claims fully support
    the same answer under two settings ("nothing specific to new hires; the general stipend is $500 a year"), graded
    declined once and wrong once. Model grades need a human reading the edge cases.
 
+### Sonnet vs Haiku as the answer model
+
+`ANTHROPIC_MODEL=claude-haiku-5-5 EVAL_GRADER_MODEL=claude-haiku-5-5 npm run eval:rag -- --name=rag-eval-haiku`
+runs the same 127 questions with Haiku answering and grading
+([report](docs/eval/rag-eval-haiku.md), [page to share](docs/eval/rag-eval-haiku.html)). A run costs under $1.
+
+| Default settings | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|
+| Wrong answers | 0 / 127 | 0 / 127 |
+| Answerable questions answered correctly | 95 / 95 | 91 / 95 |
+| Answered "not found" when the answer was there | 0 | 4 (all withheld by the grounding check) |
+| Unanswerable questions declined | 32 / 32 | 32 / 32 |
+
+**Haiku is just as safe but cites less precisely, so the safety check costs it answers.** All four "not found"
+answers were correct drafts ($18,200, $35,700, …) that the server withheld because no citation covered the number:
+Haiku's cited span left the value out, it pasted the table row into its own sentence, or it cited nothing. With a
+lower cutoff (0.3, more passages) this rose to 9%. That is the check working as designed: it never lets an
+uncited number through, whichever model writes. Sonnet stays the answer model; Haiku would need a looser check,
+which this brief argues against. Haiku also once emitted a stray non-English word mid-sentence.
+
+Two eval fixes came out of this run, used for both models from now on: the citation checker sees each passage's
+source title (document, version, page), as the answering model does. Before that, 25% of Haiku's citations were
+flagged only because it mentioned the page. And withheld drafts are recorded in the results, so "not found" can be
+read rather than guessed at (through an eval-only callback; users never see a withheld draft). The Sonnet report
+predates both fixes.
+
 ## How it works
 
 **Ingestion** (background job, pg-boss on Postgres):

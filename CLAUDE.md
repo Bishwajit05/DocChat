@@ -50,6 +50,7 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
   `repairMergedCells` splits it back.
 - `npm run eval:rag` (stack running) is the end-to-end check: Sonnet grades answers and citations. Read the
   report's flagged rows by hand; the grader and the claim splitter make mistakes too. About $15 a run.
+  `--name=` keeps runs side by side; `ANTHROPIC_MODEL`/`EVAL_GRADER_MODEL` pick the models (Haiku: under $1).
 - `npm run eval:chunking` is the check for any chunking change: "complete evidence" must stay at 100%.
 - Docling Serve must run with one uvicorn worker (task state is in-process).
 - Any UI that shows document text must drop it when the document is deleted or replaced.
