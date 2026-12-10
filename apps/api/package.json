@@ -10,7 +10,8 @@
     "migrate": "tsx src/db/migrate.ts",
     "migrate:prod": "node dist/db/migrate.js",
     "typecheck": "tsc --noEmit",
-    "check:keys": "tsx src/scripts/check-keys.ts"
+    "check:keys": "tsx src/scripts/check-keys.ts",
+    "calibrate": "tsx src/scripts/calibrate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

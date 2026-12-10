@@ -25,8 +25,9 @@ const schema = z.object({
   EMBEDDING_DIM: z.coerce.number().default(1024),
   VOYAGE_EMBED_MODEL: z.string().default("voyage-4"),
   VOYAGE_RERANK_MODEL: z.string().default("rerank-3"),
-  // Chunks the reranker scores below this are treated as "not evidence". Calibrate on real documents.
-  RERANK_MIN_SCORE: z.coerce.number().default(0.3),
+  // Chunks the reranker scores below this are treated as "not evidence" (see `npm run calibrate`).
+  // Measured on the handbook fixture: answerable 0.80-0.93, unanswerable 0.26-0.56.
+  RERANK_MIN_SCORE: z.coerce.number().default(0.5),
   SUMMARY_MODEL: z.string().default("claude-haiku-5-5"),
   DOCLING_URL: z.string().url().default("http://localhost:5001"),
   DOCLING_TIMEOUT_SECONDS: z.coerce.number().default(900),
