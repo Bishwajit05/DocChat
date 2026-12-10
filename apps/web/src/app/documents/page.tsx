@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError, type User } from "@/lib/api";
 import type { DocumentRow, SearchResult } from "@/lib/types";
+import { askForBrowserNotifications, canAskForBrowserNotifications, documentsChanged } from "@/components/ProcessingNotifier";
 
 const ACCEPT = ".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.txt,.csv";
 const STAGE_LABEL: Record<string, string> = {
@@ -13,6 +14,8 @@ const STAGE_LABEL: Record<string, string> = {
   chunking: "Splitting into sections",
   embedding: "Indexing",
 };
+
+const noSubscribe = () => () => {};
 
 type VersionPrompt = { file: File; existing: { id: string; title: string }; message: string };
 
@@ -23,6 +26,9 @@ export default function DocumentsPage() {
   const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [prompt, setPrompt] = useState<VersionPrompt | null>(null);
+  // Browser-only state: false on the server, the real permission once hydrated.
+  const [asked, setAsked] = useState(false);
+  const canAsk = useSyncExternalStore(noSubscribe, canAskForBrowserNotifications, () => false) && !asked;
   const fileInput = useRef<HTMLInputElement>(null);
   const versionInput = useRef<HTMLInputElement>(null);
   const versionTarget = useRef<string | null>(null);
@@ -64,6 +70,7 @@ export default function DocumentsPage() {
     try {
       await api("/documents", { method: "POST", body: form });
       setNotice({ kind: "info", text: `Uploaded ${file.name}. Processing…` });
+      documentsChanged();
       await refresh();
     } catch (err) {
       if (err instanceof ApiError && err.code === "possible_new_version" && err.body?.existing) {
@@ -143,6 +150,20 @@ export default function DocumentsPage() {
       {shownNotice && (
         <p role="status" className={`mb-4 text-sm ${shownNotice.kind === "error" ? "text-red-600" : "text-zinc-600 dark:text-zinc-400"}`}>
           {shownNotice.text}
+          {busy && canAsk && (
+            <>
+              {" "}
+              <button
+                onClick={async () => {
+                  await askForBrowserNotifications();
+                  setAsked(true);
+                }}
+                className="underline"
+              >
+                Notify me in the browser when it&apos;s done
+              </button>
+            </>
+          )}
         </p>
       )}
 
