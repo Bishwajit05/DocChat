@@ -15,6 +15,17 @@ cp .env.example .env   # then set ANTHROPIC_API_KEY, VOYAGE_API_KEY and SESSION_
 npm start              # docker compose up --build → http://localhost:3000 (WEB_PORT in .env to change)
 ```
 
+Check your keys before uploading anything (one tiny request each, keys are never printed):
+
+```bash
+npm run check:keys
+```
+
+- `ANTHROPIC_API_KEY`: from console.anthropic.com → API Keys (starts with `sk-ant-api`). A claude.ai or
+  Claude Code login is not an API key.
+- `VOYAGE_API_KEY`: from dashboard.voyageai.com (starts with `pa-`). The first 200M tokens are free, but add a
+  payment method anyway: without one Voyage allows only a few requests per minute and ingestion crawls.
+
 Local development (hot reload):
 
 ```bash
@@ -63,6 +74,11 @@ threshold are dropped; if nothing is left, the answer is "not in your documents"
   misses paraphrases. The reranker's score is what lets the app say "I don't know" instead of answering from
   weak evidence.
 - **Voyage for embeddings and reranking.** One key for both; free allowance covers this project.
+- **Relevance cutoff 0.5, measured, not guessed.** `npm run calibrate -- <email>` scores answerable and
+  unanswerable questions against your documents. On the handbook fixture, answerable questions scored 0.80-0.93
+  and unanswerable ones 0.26-0.56. 0.5 drops clearly off-topic evidence with a wide margin below real answers;
+  the near misses (right table, wrong row: "price of SKU-9999") are left to the answer step, which must cite the
+  exact cell or abstain. A higher cutoff would refuse more valid questions on messier real documents.
 - _More as they're made._
 
 ## What I chose not to build (and why)

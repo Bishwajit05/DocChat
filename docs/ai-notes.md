@@ -18,3 +18,9 @@ _Log these as they happen. Candidate from the scaffold:_
   was never offered as a new version of `handbook-v1`. Caught by the versioning test. Fix: a normalised match key
   that strips trailing version/copy/date noise (`v2`, `(1)`, `final`, `2025-01-31`) but keeps meaningful numbers
   (`Form 1040`).
+- **Misdiagnosing a failed API call.** Summaries failed with "401 Invalid bearer token". I (the AI) first blamed
+  `ANTHROPIC_BASE_URL`, which was set in the shell and which the SDK reads silently, and pinned the endpoint in
+  our config. The error didn't change. A plain HTTP request with only the key header then returned
+  "invalid x-api-key": the key in `.env` was simply not an Anthropic API key. Lesson: test the hypothesis before
+  writing it up. The pinning stayed (an inherited `ANTHROPIC_BASE_URL` could still redirect traffic), and
+  `npm run check:keys` now does both checks so the next person finds the real cause in one step.
