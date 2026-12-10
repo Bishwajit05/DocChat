@@ -15,6 +15,10 @@ cp .env.example .env   # then set ANTHROPIC_API_KEY, VOYAGE_API_KEY and SESSION_
 npm start              # docker compose up --build → http://localhost:3000 (WEB_PORT in .env to change)
 ```
 
+The first start downloads the Docling image (~6 GB) and its first parse loads models (~20 s); after that a
+3-page PDF is searchable in about 20 seconds. Only the web app publishes a port: the API, Docling and
+Postgres-for-the-API stay on the internal network (Postgres is also published on `DB_PORT` for local development).
+
 Check your keys before uploading anything (one tiny request each, keys are never printed):
 
 ```bash
@@ -38,7 +42,8 @@ npm run dev            # web :3000, api :4000
 
 ```bash
 npm test                 # unit tests: chunking, tables, version matching, injection flags, number check (<1s, no keys)
-npm run test:acceptance  # against the running stack with real Docling, Voyage and Claude (~75s)
+npm run test:acceptance  # against `npm run dev`, with real Docling, Voyage and Claude (~75s)
+API_URL=http://localhost:3000 ACCEPTANCE_DOCKER=1 npm run test:acceptance   # against `npm start`
 ```
 
 The acceptance suite has one group per user quote in the brief. It signs up two fresh users, uploads the handbook
