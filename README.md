@@ -125,7 +125,10 @@ questions correct, 32/32 near misses declined, 98% of cited claims fully support
 
 1. **The eval found a parsing bug no test covered.** At the page-2 break, Docling merges Store 1060's Q2 value into
    Store 1059's row (`$45,600 $13,500`) and leaves 1060's cell empty. The PDF is right; the parsed table isn't. The
-   app answered safely (it called the value unclear rather than guess), but this is a real ingestion risk.
+   app answered safely (it called the value unclear rather than guess). **Fixed:** the chunker now splits a cell
+   holding exactly two values back across the rows when the neighbouring cell in that column is empty. After the
+   fix, all 90 chunked rows match the source exactly (checked against the generator's formula), and the chunking
+   eval is unchanged (102/102, 100% complete evidence). The RAG eval report above predates the fix.
 2. **The settings are too close to rank.** Every setting scored 99–100% on answerable questions. On two short
    documents, retrieval almost never has to choose between many candidates, so this eval can't yet justify the
    cutoff of 0.5 over 0.3 or 0.7. The honest conclusion is that the test set needs to be harder (more documents,
