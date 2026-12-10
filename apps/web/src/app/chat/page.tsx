@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { DOCUMENTS_UPDATED } from "@/components/ProcessingNotifier";
 import { api, ApiError, type User } from "@/lib/api";
 import { ask } from "@/lib/chat";
 import type { ChatMessage, Citation, Conversation, ConversationSummary, DocumentRow } from "@/lib/types";
@@ -60,6 +61,19 @@ export default function ChatPage() {
       }
     })();
   }, [loadConversations, onAuthError]);
+
+  // A document that finishes processing while this page is open becomes searchable here at once.
+  useEffect(() => {
+    const onUpdated = async () => {
+      try {
+        setReadyDocs((await api<DocumentRow[]>("/documents")).filter((d) => d.current).length);
+      } catch (err) {
+        onAuthError(err);
+      }
+    };
+    window.addEventListener(DOCUMENTS_UPDATED, onUpdated);
+    return () => window.removeEventListener(DOCUMENTS_UPDATED, onUpdated);
+  }, [onAuthError]);
 
   // Sources are read live from the server. Re-read when the tab regains focus, so a document deleted or
   // replaced elsewhere stops showing its text here.
