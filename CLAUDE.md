@@ -45,6 +45,8 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
 - HNSW ignores WHERE clauses while walking the graph: keep `hnsw.iterative_scan = relaxed_order` in retrieval.
 - `websearch_to_tsquery` ANDs every term; long questions then match nothing. We OR the terms and let ranking sort it.
 - Docling returns a table that crosses a page as two tables, the second without a header. The chunker re-attaches it.
+  Docling can also mark the continuation's first *data* row as a header; the chunker detects that too.
+- `npm run eval:chunking` is the check for any chunking change: "complete evidence" must stay at 100%.
 - Docling Serve must run with one uvicorn worker (task state is in-process).
 - Any UI that shows document text must drop it when the document is deleted or replaced.
 - The Anthropic SDK reads `ANTHROPIC_BASE_URL` from the environment. Build clients only via `lib/anthropic.ts`.

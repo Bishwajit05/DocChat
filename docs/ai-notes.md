@@ -33,3 +33,9 @@ Tools: Claude Code. Project rules live in [CLAUDE.md](../CLAUDE.md).
   test passed, because all of them asked specific questions. Caught by the user trying the app. Fix: overview
   questions are recognised (narrowly, with unit tests for both what should and shouldn't match) and answered from
   passages spread across the document, still cited and checked; an acceptance test now covers it.
+- **A table chunker that passed its tests and failed on a new document.** The chunker (AI-written) re-attaches a
+  table's header when Docling splits the table across pages, and its unit test passed. On a second test document,
+  Docling marked the first *data* row of page 3 as a header; the chunker took it for a new table, and 30 rows lost
+  their real header. The AI had predicted its chunker would win the comparison; on the first run it lost (30/39 vs
+  37/39, with 3 wrong answers). Caught by the chunking eval, by asking why "complete evidence" was 50% when it
+  should be 100%, and confirmed by reading Docling's JSON. Fix plus two unit tests; after it, 39/39 and 100%.
