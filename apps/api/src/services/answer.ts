@@ -115,7 +115,11 @@ export async function answerFromChunks(
   chunks: RetrievedChunk[],
   history: Turn[] = [],
   ev: AnswerEvents = {},
-  opts: { overview?: boolean } = {},
+  opts: {
+    overview?: boolean;
+    /** Eval only: receives a withheld draft and why. Never wired to a user-facing path (the draft must not leak). */
+    onWithheld?: (w: { draft: string; citations: number; invalid: number; unsupportedNumbers: string[] }) => void;
+  } = {},
 ): Promise<AnswerResult> {
   const overview = opts.overview ?? false;
   if (chunks.length === 0) return abstain("no_evidence");
@@ -212,6 +216,7 @@ export async function answerFromChunks(
       { citations: citations.length, invalid, unsupportedNumbers: unsupported.length },
       "answer failed grounding check; abstaining",
     );
+    opts.onWithheld?.({ draft: text, citations: citations.length, invalid, unsupportedNumbers: unsupported });
     return abstain("unsupported");
   }
   return { text, abstained: false, citations };

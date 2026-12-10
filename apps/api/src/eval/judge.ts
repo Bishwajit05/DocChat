@@ -68,6 +68,7 @@ const CITE_SYSTEM = `You check citations. For each numbered claim, decide whethe
 - partly: some of it is stated, some isn't, or the claim needs information the passage doesn't give (for example,
   the passage has a table row without the header that says what its numbers mean).
 - unsupported: the passage doesn't state it, or says something different.
+Each passage's source (document, version, page) is given; a claim about where a fact appears may rely on it.
 Judge meaning, not wording. Ignore citation markers like [1].`;
 
 const CITE_SCHEMA = {
@@ -87,11 +88,12 @@ const CITE_SCHEMA = {
   additionalProperties: false,
 };
 
-export type CitedClaim = { claim: string; passage: string };
+/** `source` is the title the answering model saw for the passage: document, version and page. */
+export type CitedClaim = { claim: string; passage: string; source?: string };
 
 export async function checkCitations(claims: CitedClaim[]): Promise<{ support: Support; reason: string }[]> {
   if (claims.length === 0) return [];
-  const body = claims.map((c, i) => `Claim ${i + 1}: ${c.claim}\nCited passage ${i + 1}:\n<passage>\n${c.passage}\n</passage>`).join("\n\n");
+  const body = claims.map((c, i) => `Claim ${i + 1}: ${c.claim}\nCited passage ${i + 1}${c.source ? ` (source: ${c.source})` : ""}:\n<passage>\n${c.passage}\n</passage>`).join("\n\n");
   const r = await structured<{ results: { claim: number; support: Support; reason: string }[] }>(GRADER_MODEL, CITE_SYSTEM, body, CITE_SCHEMA, 3000);
   return claims.map((_, i) => {
     const hit = r.results.find((x) => x.claim === i + 1);
