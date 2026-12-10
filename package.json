@@ -1,17 +1,22 @@
 {
   "name": "rag-assignment",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "db:up": "docker compose up -d db",
     "db:migrate": "npm run migrate -w @rag/api",
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @rag/api\" \"npm run dev -w @rag/web\"",
     "build": "npm run build -w @rag/api && npm run build -w @rag/web",
     "typecheck": "npm run typecheck -w @rag/api && npm run typecheck -w @rag/web",
-    "start": "docker compose up --build"
+    "start": "docker compose up --build",
+    "check:keys": "npm run check:keys -w @rag/api"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }

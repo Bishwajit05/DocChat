@@ -16,6 +16,8 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().default(50),
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
+  // Our own setting, so an ANTHROPIC_BASE_URL left in someone's shell can't redirect requests.
+  ANTHROPIC_API_URL: z.string().url().default("https://api.anthropic.com"),
   // "local-hash" is a deterministic fake for tests without API keys; refused in production.
   EMBEDDING_PROVIDER: z.enum(["voyage", "openai", "local-hash"]).default("voyage"),
   VOYAGE_API_KEY: z.string().optional(),

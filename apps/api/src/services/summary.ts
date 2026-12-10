@@ -3,8 +3,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { env } from "../env.js";
 import { logger } from "../lib/logger.js";
+import { anthropicClient } from "../lib/anthropic.js";
 
-const client = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null;
+const client = anthropicClient();
 
 // ~100K tokens keeps Haiku in its lower price band; long documents are summarized from their start
 // plus the section outline, and the prompt says so.
