@@ -172,6 +172,10 @@ predates both fixes.
 
 **Ingestion** (background job, pg-boss on Postgres):
 
+Upload returns at once; processing runs in the background, so you can keep using the app. When a document is ready
+(or fails), a notice appears on whatever page you're on, and a browser notification too if the tab is in the
+background and you allowed it (opt-in, from a button; the browser is never asked unprompted).
+
 1. Upload: file type checked by its bytes, stored per user in an S3-compatible bucket (a local folder under
    `npm run dev`), `document_versions` row + job created in one transaction.
 2. Parse: Docling Serve converts PDF/Office/HTML/Markdown to structured JSON with reading order, headings,
