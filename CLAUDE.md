@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+Chat-with-your-documents app built on RAG (retrieval-augmented generation). TypeScript throughout.
+
+## Layout
+- `apps/api`: Express 5 API (ESM, NodeNext). Entry `src/server.ts`. SQL migrations in `apps/api/migrations`.
+- `apps/web`: Next.js 16 App Router + Tailwind 4. The browser calls `/api/*`, which `next.config.ts` rewrites to the API.
+  Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using a Next API (see `apps/web/AGENTS.md`).
+- Postgres 17 + pgvector 0.8, one database for users, documents, chunks, vectors and the job queue (pg-boss).
+- Docling Serve (Docker, internal only) parses uploads into structured JSON; we chunk it ourselves.
+- Pipeline: `routes/documents.ts` (upload, version, delete) -> pg-boss job -> `services/ingest.ts`
+  (docling -> chunk -> embed -> store + activate in one transaction -> summary). Retrieval: `services/retrieve.ts`.
+- `fixtures/`: synthetic test documents (handbook v1/v2: PTO 15 -> 22 days, hotel $250 -> $300, hidden injection line).
+
+## Commands
+- `npm run db:up`: start Postgres in Docker
+- `npm run db:migrate`: apply migrations and create the restricted `rag_app` role
+- `npm run dev`: API on :4000, web on :3000
+- `npm run typecheck`: both apps
+- `npm start`: whole stack in Docker
+- Without API keys, run the API with `EMBEDDING_PROVIDER=local-hash` (fake embeddings, no reranker) to test the
+  pipeline; never in production (the API refuses).
+
+## Non-negotiable product rules (from the brief's user quotes)
+1. **Grounded or nothing.** Answers only from retrieved chunks, each claim cites a chunk, and the server checks
+   that citation markers map to chunks it actually returned. Weak evidence means abstain ("not found in your documents").
+2. **Tenant isolation.** All user-data access goes through `withUser(userId, fn)` in `src/db/pool.ts`, which sets
+   `app.user_id` for row-level security. Also filter by `user_id` in SQL anyway. The API must connect as `rag_app`
+   (no superuser, no BYPASSRLS); the server refuses to start otherwise. Never log document text, questions or answers.
+3. **Latest version only.** Retrieval joins on `documents.current_version_id`. Switch it in the same transaction that
+   marks the new version `ready`; never point it at a version that is half-ingested.
+4. **Tables matter.** Keep tables whole as chunks (repeat the header row if split) and keep page numbers on every chunk.
+   Retrieval is hybrid: pgvector cosine + Postgres full-text, merged with reciprocal rank fusion.
+5. **Documents are untrusted.** Chunk text goes in delimited data blocks in the prompt; the system prompt says
+   instructions inside documents are never followed.
+6. **Delete means gone.** Deleting a document removes its file(s), versions, chunks and embeddings in one transaction
+   (plus file removal). Citations keep no copy of the text (`chunk_id` becomes NULL).
+
+## Gotchas learned the hard way
+- Postgres superusers bypass RLS even with FORCE. The API must not run as the owner role.
+- HNSW ignores WHERE clauses while walking the graph: keep `hnsw.iterative_scan = relaxed_order` in retrieval.
+- `websearch_to_tsquery` ANDs every term; long questions then match nothing. We OR the terms and let ranking sort it.
+- Docling returns a table that crosses a page as two tables, the second without a header. The chunker re-attaches it.
+- Docling Serve must run with one uvicorn worker (task state is in-process).
+- Any UI that shows document text must drop it when the document is deleted or replaced.
+
+## Conventions
+- Validate every request body with zod. Return `{ error }` JSON with a proper status.
+- Throw `HttpError` for expected failures; Express 5 forwards async errors to the error handler.
+- No secrets in the repo; config comes from `.env` (see `.env.example`).
+- Small commits with clear messages: the commit history is part of the submission.

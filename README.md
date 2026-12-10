@@ -1,0 +1,78 @@
+# DocChat: chat with your documents
+
+Sign up, upload your documents, and ask questions in plain language. Every answer cites the page it came from,
+and when the answer isn't in your documents, the app says so instead of guessing.
+
+> Status: auth, upload, versioning, hard delete, ingestion (Docling) and hybrid retrieval with reranking work.
+> Grounded chat with citations is next.
+
+## Run it
+
+Requirements: Docker. Node 22+ for local development.
+
+```bash
+cp .env.example .env   # then set ANTHROPIC_API_KEY, VOYAGE_API_KEY and SESSION_SECRET
+npm start              # docker compose up --build → http://localhost:3000 (WEB_PORT in .env to change)
+```
+
+Local development (hot reload):
+
+```bash
+npm install
+npm run db:up && npm run db:migrate
+npm run dev            # web :3000, api :4000
+```
+
+## How it works
+
+**Ingestion** (background job, pg-boss on Postgres):
+
+1. Upload: file type checked by its bytes, stored per user, `document_versions` row + job created in one transaction.
+2. Parse: Docling Serve converts PDF/Office/HTML/Markdown to structured JSON with reading order, headings,
+   page numbers and table cells (OCR for scanned pages).
+3. Chunk: text packed along paragraphs under its heading; each table becomes Markdown with its header row, split
+   by rows (header repeated) when large; a table continued on the next page gets its header back.
+4. Embed: Voyage `voyage-4` (1024 dims), document title + heading path prepended for context.
+5. Activate: one transaction inserts chunks, marks the version ready, points the document at it, and deletes the
+   chunks of older versions. Until then the previous version keeps answering.
+6. Summarize: Claude Haiku 5.5 writes a 2-3 sentence description for the document card; lines that look like
+   instructions to an AI are flagged on the card.
+
+**Retrieval**: vector search (pgvector, cosine) and keyword search (Postgres full-text) over the user's current
+versions only, fused with reciprocal rank fusion, then reranked by Voyage `rerank-3`. Chunks below a relevance
+threshold are dropped; if nothing is left, the answer is "not in your documents".
+
+## Decisions and trade-offs
+
+- **Postgres + pgvector instead of a separate vector database.** Deleting a document, swapping in a new version and
+  enforcing per-user isolation are each a single transaction with row-level security. A separate vector store would
+  need cross-system consistency for all three. pgvector's HNSW index is plenty for per-user collections; retrieval sits
+  behind one `search()` function so the store can be swapped later.
+- **Row-level security as a second lock.** App code filters by user, and Postgres enforces it again. The API connects
+  as a role that cannot bypass RLS and refuses to start if it can.
+- **Same-origin API proxy.** Next.js rewrites `/api/*` to Express, so the session is an httpOnly, first-party cookie and
+  there is no CORS surface.
+- **Docling for parsing, our own chunker.** Docling recovers table structure and page numbers that plain PDF text
+  extraction loses. We take its JSON rather than its built-in chunker so tables stay Markdown with headers
+  (its default flattens them into key-value text) and so split tables are re-joined.
+- **Postgres as the job queue (pg-boss).** The upload and its job are created in one transaction, so there is never
+  a version without a job or a job without a version. No Redis.
+- **New versions are prepared offline and switched atomically.** Superseded versions' chunks and files are deleted
+  at switch time, not just hidden.
+- **Hybrid search + reranker + threshold.** Embeddings miss exact identifiers (SKUs, clause numbers); keyword search
+  misses paraphrases. The reranker's score is what lets the app say "I don't know" instead of answering from
+  weak evidence.
+- **Voyage for embeddings and reranking.** One key for both; free allowance covers this project.
+- _More as they're made._
+
+## What I chose not to build (and why)
+
+_TODO_
+
+## Biggest risks
+
+_TODO_
+
+## AI setup
+
+See [CLAUDE.md](CLAUDE.md) and [docs/ai-notes.md](docs/ai-notes.md).
