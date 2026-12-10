@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type User } from "@/lib/api";
@@ -100,6 +101,9 @@ export default function DocumentsPage() {
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Your documents</h1>
         <div className="flex items-center gap-3 text-sm">
+          <Link href="/chat" className="rounded-md bg-zinc-900 px-3 py-1.5 text-white dark:bg-white dark:text-black">
+            Ask a question
+          </Link>
           <span className="text-zinc-500">{user.email}</span>
           <button onClick={logout} className="underline">Sign out</button>
         </div>
