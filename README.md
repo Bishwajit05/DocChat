@@ -16,8 +16,8 @@ npm start              # docker compose up --build → http://localhost:3000 (WE
 ```
 
 The first start downloads the Docling image (~6 GB) and its first parse loads models (~20 s); after that a
-3-page PDF is searchable in about 20 seconds. Only the web app publishes a port: the API, Docling and
-Postgres-for-the-API stay on the internal network (Postgres is also published on `DB_PORT` for local development).
+3-page PDF is searchable in about 20 seconds. Only the web app publishes a port: the API, Docling, object
+storage and Postgres-for-the-API stay on the internal network (Postgres is also published on `DB_PORT` for local development).
 
 Check your keys before uploading anything (one tiny request each, keys are never printed):
 
@@ -172,7 +172,8 @@ predates both fixes.
 
 **Ingestion** (background job, pg-boss on Postgres):
 
-1. Upload: file type checked by its bytes, stored per user, `document_versions` row + job created in one transaction.
+1. Upload: file type checked by its bytes, stored per user in an S3-compatible bucket (a local folder under
+   `npm run dev`), `document_versions` row + job created in one transaction.
 2. Parse: Docling Serve converts PDF/Office/HTML/Markdown to structured JSON with reading order, headings,
    page numbers and table cells (OCR for scanned pages).
 3. Chunk: text packed along paragraphs under its heading; each table becomes Markdown with its header row, split
@@ -208,6 +209,13 @@ threshold are dropped; if nothing is left, the answer is "not in your documents"
 
 ## Decisions and trade-offs
 
+- **Uploads in an S3-compatible bucket.** `services/storage.ts` has two drivers behind the same functions: a local
+  folder for `npm run dev`, and S3 for Docker and anything with more than one server (AWS S3, R2, MinIO, …:
+  `STORAGE_DRIVER=s3` plus `S3_*`). Docker Compose runs SeaweedFS internally, because MinIO stopped publishing
+  community images in 2025. Its start script creates the bucket and an S3 user that can read, write and list in
+  that one bucket and nothing else (tested: other buckets, bucket creation and a wrong secret are refused), the
+  storage counterpart of the database's `rag_app` role. Keys are `<user>/<version>`, so a user's files are one
+  prefix. Bucket versioning must stay off for "delete means gone" (see risks).
 - **Postgres + pgvector instead of a separate vector database.** Deleting a document, swapping in a new version and
   enforcing per-user isolation are each a single transaction with row-level security. A separate vector store would
   need cross-system consistency for all three. pgvector's HNSW index is plenty for per-user collections; retrieval sits
@@ -250,8 +258,6 @@ The brief rewards doing the six quotes well over doing many things, so these wer
   to prove isolation. Real users need reset at least; it is a well-known feature, not a design question.
 - **Sharing documents or team workspaces.** "No one else can see my documents" is the requirement. Sharing would
   change the RLS policy from "owner" to "owner or member" and is the first thing I'd add for teams.
-- **Object storage (S3).** Files are on local disk behind four functions in `services/storage.ts`; swapping to S3
-  changes that file only. Deletion would then also need bucket versioning off or lifecycle rules (see risks).
 - **More than 500 pages per document.** Docling is asked for pages 1-500 (`MAX_PAGES`); longer files are cut off
   there without telling the user. That should become a visible warning or a rejection.
 - **Answer quality beyond the fixtures.** The relevance cutoff and grounding check are tuned on the synthetic
@@ -275,8 +281,8 @@ The brief rewards doing the six quotes well over doing many things, so these wer
    cutoff may refuse good questions or let weak evidence through. `npm run calibrate` exists so this is measured
    per deployment, not guessed.
 3. **"Delete means gone" has limits outside the app.** Rows, embeddings and files are removed in one transaction
-   plus file deletion, and tests prove the counts are zero. But Postgres backups or WAL archives, and any future
-   S3 versioning, keep copies until they rotate. Answers in old conversations also still contain what they said
+   plus file deletion, and tests prove the counts are zero. But Postgres backups or WAL archives, and S3 bucket
+   versioning if someone turns it on, keep copies until they rotate. Answers in old conversations also still contain what they said
    (only the link to the source is cut). A real deployment needs a stated retention period for backups.
 4. **Prompt injection that changes an answer without breaking a check.** Documents go in as delimited data, the
    system prompt forbids following them, the model has no tools to act with, and suspicious lines are flagged to

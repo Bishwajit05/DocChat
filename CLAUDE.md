@@ -8,6 +8,9 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
   Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using a Next API (see `apps/web/AGENTS.md`).
 - Postgres 17 + pgvector 0.8, one database for users, documents, chunks, vectors and the job queue (pg-boss).
 - Docling Serve (Docker, internal only) parses uploads into structured JSON; we chunk it ourselves.
+- Uploaded files: `services/storage.ts`, a local folder (`npm run dev`) or an S3 bucket (`STORAGE_DRIVER=s3`; Docker runs
+  SeaweedFS internally, `deploy/storage/start.sh`, whose S3 user is limited to one bucket). In Alpine images use
+  `127.0.0.1`, not `localhost` (it resolves to IPv6, where SeaweedFS doesn't listen).
 - Pipeline: `routes/documents.ts` (upload, version, delete) -> pg-boss job -> `services/ingest.ts`
   (docling -> chunk -> embed -> store + activate in one transaction -> summary). Retrieval: `services/retrieve.ts`.
 - `fixtures/`: synthetic test documents (handbook v1/v2: PTO 15 -> 22 days, hotel $250 -> $300, hidden injection line).
