@@ -12,7 +12,16 @@ const schema = z.object({
   API_PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().url(),
   SESSION_SECRET: z.string().min(16, "SESSION_SECRET must be at least 16 chars"),
+  // Where uploaded files live: "local" (a folder, for development) or "s3" (any S3-compatible bucket:
+  // AWS S3, MinIO, R2). Without S3_ACCESS_KEY_ID the AWS SDK's default credential chain is used (e.g. an IAM role).
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   UPLOAD_DIR: z.string().default("./uploads"),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default("us-east-1"),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_FORCE_PATH_STYLE: z.stringbool().default(false),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
   MAX_UPLOAD_MB: z.coerce.number().default(50),
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
@@ -34,7 +43,9 @@ const schema = z.object({
   MAX_PAGES: z.coerce.number().default(500),
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema
+  .refine((e) => e.STORAGE_DRIVER !== "s3" || !!e.S3_BUCKET, { message: "S3_BUCKET is required when STORAGE_DRIVER=s3", path: ["S3_BUCKET"] })
+  .safeParse(process.env);
 if (!parsed.success) {
   console.error("Invalid environment:\n" + z.prettifyError(parsed.error));
   process.exit(1);
