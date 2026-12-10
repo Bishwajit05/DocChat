@@ -99,13 +99,25 @@ export function unsupportedNumbers(answer: string, allowed: string[]): string[] 
   return numbersIn(answer).filter((n) => !ok.has(n));
 }
 
-export async function answerQuestion(userId: string, question: string, history: Turn[], ev: AnswerEvents = {}): Promise<AnswerResult> {
-  const abstain = (reason: AnswerResult["reason"]): AnswerResult => ({ text: NOT_FOUND_MESSAGE, abstained: true, reason, citations: [] });
+const abstain = (reason: AnswerResult["reason"]): AnswerResult => ({ text: NOT_FOUND_MESSAGE, abstained: true, reason, citations: [] });
 
+export async function answerQuestion(userId: string, question: string, history: Turn[], ev: AnswerEvents = {}): Promise<AnswerResult> {
   const query = await standaloneQuery(question, history);
   const overview = isOverviewQuestion(query) || isOverviewQuestion(question);
   const chunks = overview ? await overviewChunks(userId, query) : await retrieve(userId, query);
   ev.onSources?.(chunks.length);
+  return answerFromChunks(question, chunks, history, ev, { overview });
+}
+
+/** The answer step on its own: given retrieved chunks, answer with citations or abstain. */
+export async function answerFromChunks(
+  question: string,
+  chunks: RetrievedChunk[],
+  history: Turn[] = [],
+  ev: AnswerEvents = {},
+  opts: { overview?: boolean } = {},
+): Promise<AnswerResult> {
+  const overview = opts.overview ?? false;
   if (chunks.length === 0) return abstain("no_evidence");
   if (!client) throw new Error("ANTHROPIC_API_KEY is not configured");
 
