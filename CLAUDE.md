@@ -18,6 +18,10 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
 - `npm run dev`: API on :4000, web on :3000
 - `npm run typecheck`: both apps
 - `npm start`: whole stack in Docker
+- `npm test`: unit tests (no keys). `npm run test:acceptance`: one test group per brief quote, against the running
+  stack (`API_URL=... ACCEPTANCE_DOCKER=1` for Docker). Run both before saying something works.
+- `npm run check:keys`: verifies the API keys without printing them. `npm run calibrate -- <email>`: reranker
+  scores for answerable vs unanswerable questions, to set `RERANK_MIN_SCORE`.
 - Without API keys, run the API with `EMBEDDING_PROVIDER=local-hash` (fake embeddings, no reranker) to test the
   pipeline; never in production (the API refuses).
 
@@ -43,6 +47,9 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
 - Docling returns a table that crosses a page as two tables, the second without a header. The chunker re-attaches it.
 - Docling Serve must run with one uvicorn worker (task state is in-process).
 - Any UI that shows document text must drop it when the document is deleted or replaced.
+- The Anthropic SDK reads `ANTHROPIC_BASE_URL` from the environment. Build clients only via `lib/anthropic.ts`.
+- Voyage without a payment method allows a few requests per minute; 429s during ingestion are that, not a bug.
+- When an answer is withheld as "unsupported", read the draft before calling it a pass: the check can be wrong too.
 
 ## Conventions
 - Validate every request body with zod. Return `{ error }` JSON with a proper status.
