@@ -42,3 +42,18 @@ if (env.NODE_ENV === "production" && env.EMBEDDING_PROVIDER === "local-hash") {
   process.exit(1);
 }
 export const isProd = env.NODE_ENV === "production";
+
+// Fail at startup, not three retries into the first upload.
+const missingKeys = [
+  env.EMBEDDING_PROVIDER === "voyage" && !env.VOYAGE_API_KEY && "VOYAGE_API_KEY (embeddings and reranking)",
+  env.EMBEDDING_PROVIDER === "openai" && !env.OPENAI_API_KEY && "OPENAI_API_KEY (embeddings)",
+  !env.ANTHROPIC_API_KEY && "ANTHROPIC_API_KEY (answers and summaries)",
+].filter((k): k is string => !!k);
+if (missingKeys.length) {
+  const msg = `Missing API keys in .env: ${missingKeys.join(", ")}`;
+  if (isProd) {
+    console.error(msg);
+    process.exit(1);
+  }
+  console.warn(`WARNING: ${msg}. Uploads will fail until they are set.`);
+}
