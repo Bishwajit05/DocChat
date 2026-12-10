@@ -28,3 +28,8 @@ Tools: Claude Code. Project rules live in [CLAUDE.md](../CLAUDE.md).
   refused to follow it, named page 3), and the server withheld the answer as unsupported, because "3" came from
   the source's page number, not its text. Caught by reading the withdrawn draft instead of accepting "not found"
   as a pass. Fix: page and version numbers of the cited sources count as evidence.
+- **Abstaining on the most natural first question.** The relevance cutoff made "what is the doc about?" and "give
+  me a summary of the doc" answer "not found": no single passage matches a whole-document question closely. Every
+  test passed, because all of them asked specific questions. Caught by the user trying the app. Fix: overview
+  questions are recognised (narrowly, with unit tests for both what should and shouldn't match) and answered from
+  passages spread across the document, still cited and checked; an acceptance test now covers it.
