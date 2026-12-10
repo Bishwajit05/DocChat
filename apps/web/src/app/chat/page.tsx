@@ -275,26 +275,52 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
       </div>
     );
 
-  // Turn [n] markers into buttons that open the matching source.
-  const parts = message.content.split(/(\[\d+\])/g);
+  // Light formatting: "- " bullet lines, **bold**, and [n] markers as buttons that open the matching source.
+  const inline = (text: string, key: string) =>
+    text.split(/(\[\d+\]|\*\*[^*\n]+\*\*)/g).map((part, i) => {
+      const m = /^\[(\d+)\]$/.exec(part);
+      if (m) {
+        const n = Number(m[1]);
+        return (
+          <button
+            key={`${key}-${i}`}
+            onClick={() => setOpen(open === n ? null : n)}
+            className={`mx-0.5 rounded px-1 align-super text-[0.7em] font-medium ${open === n ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"}`}
+          >
+            {n}
+          </button>
+        );
+      }
+      if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={`${key}-${i}`}>{part.slice(2, -2)}</strong>;
+      return <Fragment key={`${key}-${i}`}>{part}</Fragment>;
+    });
+
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const line of message.content.split("\n")) {
+    const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
+    if (!line.trim()) continue;
+    const last = blocks.at(-1);
+    if (bullet) {
+      if (last?.list) last.lines.push(bullet[1]!);
+      else blocks.push({ list: true, lines: [bullet[1]!] });
+    } else blocks.push({ list: false, lines: [line] });
+  }
+
   return (
     <div>
-      <p className="whitespace-pre-wrap leading-relaxed">
-        {parts.map((part, i) => {
-          const m = /^\[(\d+)\]$/.exec(part);
-          if (!m) return <Fragment key={i}>{part}</Fragment>;
-          const n = Number(m[1]);
-          return (
-            <button
-              key={i}
-              onClick={() => setOpen(open === n ? null : n)}
-              className={`mx-0.5 rounded px-1 align-super text-[0.7em] font-medium ${open === n ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"}`}
-            >
-              {n}
-            </button>
-          );
-        })}
-      </p>
+      <div className="space-y-2 leading-relaxed">
+        {blocks.map((b, i) =>
+          b.list ? (
+            <ul key={i} className="list-disc space-y-1 pl-5">
+              {b.lines.map((l, j) => (
+                <li key={j}>{inline(l, `${i}-${j}`)}</li>
+              ))}
+            </ul>
+          ) : (
+            <p key={i}>{inline(b.lines[0]!, `${i}`)}</p>
+          ),
+        )}
+      </div>
       {message.citations.length > 0 && (
         <ol className="mt-3 space-y-1.5 text-sm">
           {message.citations.map((c) => (
