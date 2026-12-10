@@ -46,6 +46,8 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
 - `websearch_to_tsquery` ANDs every term; long questions then match nothing. We OR the terms and let ranking sort it.
 - Docling returns a table that crosses a page as two tables, the second without a header. The chunker re-attaches it.
   Docling can also mark the continuation's first *data* row as a header; the chunker detects that too.
+- `npm run eval:rag` (stack running) is the end-to-end check: Sonnet grades answers and citations. Read the
+  report's flagged rows by hand; the grader and the claim splitter make mistakes too. About $15 a run.
 - `npm run eval:chunking` is the check for any chunking change: "complete evidence" must stay at 100%.
 - Docling Serve must run with one uvicorn worker (task state is in-process).
 - Any UI that shows document text must drop it when the document is deleted or replaced.

@@ -39,3 +39,8 @@ Tools: Claude Code. Project rules live in [CLAUDE.md](../CLAUDE.md).
   their real header. The AI had predicted its chunker would win the comparison; on the first run it lost (30/39 vs
   37/39, with 3 wrong answers). Caught by the chunking eval, by asking why "complete evidence" was 50% when it
   should be 100%, and confirmed by reading Docling's JSON. Fix plus two unit tests; after it, 39/39 and 100%.
+- **A grader instruction that contradicted itself.** The AI wrote the grading rules ("mentioning related facts is
+  fine if it says the answer isn't there") and, separately, a reference for unanswerable questions saying "the only
+  acceptable outcome is declining". A correct, careful answer was graded wrong. Caught by reading the smoke test's
+  one failure before the full run; the reference now states the same rule. Even then the grader split on that answer
+  across settings, so model grades are read by hand at the edges.

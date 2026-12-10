@@ -99,6 +99,46 @@ Limits: two synthetic documents, small enough that retrieval rarely has to choos
 keyword search left out for both chunkers (it needs the chunks in Postgres). Real documents would make a stronger
 test.
 
+## RAG eval: end to end, graded by a model
+
+`npm run eval:rag` (stack running; `API_URL=http://localhost:3003` for Docker) follows the
+[Hugging Face RAG-evaluation cookbook](https://huggingface.co/learn/cookbook/en/rag_evaluation), changed where the
+brief needs it. Report: [docs/eval/rag-eval.md](docs/eval/rag-eval.md), the same as one standalone page to share
+([rag-eval.html](docs/eval/rag-eval.html)), and every answer and grade in
+[rag-eval-results.json](docs/eval/rag-eval-results.json).
+
+- **Questions:** 34 hand-written with known answers, plus 93 generated: Sonnet wrote 108 from whole *pages* (not
+  chunks, so no chunker gets questions shaped to its own boundaries), each evidence quote was checked word for
+  word, and Haiku dropped 15 that weren't grounded, standalone and realistic. Unlike the cookbook, a quarter are
+  **near misses** the documents can't answer (sick days, 2024 figures, store managers): abstaining is half the brief.
+- **Grading:** three outcomes instead of a 1–5 scale (correct / partial / wrong / declined), because a wrong answer is
+  worse than "not found" and a vague scale hides that. Sonnet grades; Haiku filters; no Opus.
+- **The grader is checked before it's trusted:** on hand-written questions its verdict is compared with the known
+  answer. It agreed 157/157.
+- **Citations are checked one by one:** each cited sentence against the passage it cites.
+- **Settings compared:** relevance cutoff 0.3 / 0.5 / 0.7, no reranker, vector-only, keyword-only.
+
+**Results (127 questions × 6 settings):** with the app's defaults, **0 wrong answers out of 127**: 95/95 answerable
+questions correct, 32/32 near misses declined, 98% of cited claims fully supported. One run costs about $15.
+
+**What reading the results showed:**
+
+1. **The eval found a parsing bug no test covered.** At the page-2 break, Docling merges Store 1060's Q2 value into
+   Store 1059's row (`$45,600 $13,500`) and leaves 1060's cell empty. The PDF is right; the parsed table isn't. The
+   app answered safely (it called the value unclear rather than guess), but this is a real ingestion risk.
+2. **The settings are too close to rank.** Every setting scored 99–100% on answerable questions. On two short
+   documents, retrieval almost never has to choose between many candidates, so this eval can't yet justify the
+   cutoff of 0.5 over 0.3 or 0.7. The honest conclusion is that the test set needs to be harder (more documents,
+   similar documents) before it can tune anything.
+3. **The flags were mostly the checker, not the app.** Of the "partly supported" citations, most come from the
+   checker: it splits answers into sentences, so "It is listed with a stock of 18" loses its subject, and a sentence
+   citing [2] and [3] is checked against each passage alone. Others flag "net sales" because that phrase is in the
+   report's introduction, not in the cited table chunk. One grader explanation contradicts itself. None was a claim
+   the documents don't support.
+4. **The grader is inconsistent on borderline answers.** "Equipment stipend for new hires in their first year" got
+   the same answer under two settings ("nothing specific to new hires; the general stipend is $500 a year"), graded
+   declined once and wrong once. Model grades need a human reading the edge cases.
+
 ## How it works
 
 **Ingestion** (background job, pg-boss on Postgres):
