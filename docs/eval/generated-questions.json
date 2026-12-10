@@ -1,0 +1,756 @@
+{
+  "generatedAt": "2026-12-10T12:09:34.269Z",
+  "stats": {
+    "candidates": 108,
+    "quoteMissing": 0,
+    "filteredOut": 15,
+    "duplicates": 0,
+    "kept": 93
+  },
+  "questions": [
+    {
+      "id": "handbook-v1-p1-1",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How many PTO days do full-time employees accrue per year?",
+      "reference": "15 days per calendar year",
+      "evidence": "Full-time employees accrue 15 days of paid time off (PTO) per calendar year."
+    },
+    {
+      "id": "handbook-v1-p1-2",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How many unused PTO days can I carry over to next year?",
+      "reference": "Up to 5 days",
+      "evidence": "Unused PTO up to 5 days may be carried over to the next year."
+    },
+    {
+      "id": "handbook-v1-p1-3",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How far in advance do I have to submit a PTO request?",
+      "reference": "At least 10 business days",
+      "evidence": "Requests must be submitted at least 10 business days in advance."
+    },
+    {
+      "id": "handbook-v1-p1-4",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How quickly are approved business expenses reimbursed?",
+      "reference": "Within 30 days of submitting a receipt",
+      "evidence": "Employees are reimbursed for approved business expenses within 30 days of submitting a receipt."
+    },
+    {
+      "id": "handbook-v1-p1-5",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the daily limit for meals?",
+      "reference": "$75",
+      "evidence": "| Meals | $75 | No |"
+    },
+    {
+      "id": "handbook-v1-p1-6",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "Do meal expenses need approval?",
+      "reference": "No",
+      "evidence": "| Meals | $75 | No |"
+    },
+    {
+      "id": "handbook-v1-p1-7",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the daily hotel limit and who must approve it?",
+      "reference": "$250, with manager approval",
+      "evidence": "| Hotel | $250 | Manager |"
+    },
+    {
+      "id": "handbook-v1-p1-8",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "Who approves flights and what class is allowed?",
+      "reference": "Director approval; economy only",
+      "evidence": "| Flights | Economy only | Director |"
+    },
+    {
+      "id": "handbook-v1-p1-9",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the limit for client gifts and who needs to approve?",
+      "reference": "$150, approved by a VP",
+      "evidence": "| Client gifts | $150 | VP |"
+    },
+    {
+      "id": "handbook-v1-p1-10",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How many days a week can I work remotely?",
+      "reference": "Up to 3 days per week with manager approval",
+      "evidence": "Employees may work remotely up to 3 days per week with manager approval."
+    },
+    {
+      "id": "handbook-v1-p1-11",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How much is the yearly equipment stipend?",
+      "reference": "$500 per year",
+      "evidence": "Section 3.2(b): equipment stipend is $500 per year."
+    },
+    {
+      "id": "handbook-v1-p1-12",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "If I take 3 remote days a week, who has to sign off?",
+      "reference": "My manager",
+      "evidence": "Employees may work remotely up to 3 days per week with manager approval."
+    },
+    {
+      "id": "handbook-v1-p1-13",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How many sick days do employees get per year?",
+      "reference": null,
+      "why": "Sick leave is not covered; only PTO is described."
+    },
+    {
+      "id": "handbook-v1-p1-14",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the daily limit for ground transportation like taxis or rideshares?",
+      "reference": null,
+      "why": "The expense table has no row for ground transportation."
+    },
+    {
+      "id": "handbook-v1-p1-15",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "How many PTO days do part-time employees accrue?",
+      "reference": null,
+      "why": "Only full-time PTO accrual is stated."
+    },
+    {
+      "id": "handbook-v1-p1-16",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the equipment stipend for new hires in their first year?",
+      "reference": null,
+      "why": "Only a flat $500 per year stipend is given, with no first-year distinction."
+    },
+    {
+      "id": "handbook-v1-p1-17",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the parental leave policy?",
+      "reference": null,
+      "why": "Parental leave is not mentioned in the document."
+    },
+    {
+      "id": "handbook-v1-p1-18",
+      "document": "handbook-v1",
+      "page": 1,
+      "q": "What is the daily limit for meals when traveling internationally?",
+      "reference": null,
+      "why": "The meals limit is a single $75 figure with no international variant."
+    },
+    {
+      "id": "handbook-v1-p2-19",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the unit price of SKU-1012?",
+      "reference": "$175.00",
+      "evidence": "| SKU-1012 | Widget model 12 | 39 | $175.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-20",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "How many units of SKU-1005 are in stock?",
+      "reference": "40",
+      "evidence": "| SKU-1005 | Gadget model 5 | 40 | $84.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-21",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is SKU-1020's description?",
+      "reference": "Widget model 20",
+      "evidence": "| SKU-1020 | Widget model 20 | 45 | $279.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-22",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "Which SKU is Sprocket model 22?",
+      "reference": "SKU-1022",
+      "evidence": "| SKU-1022 | Sprocket model 22 | 9 | $305.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-23",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "How much does the Flange model 7 cost and how many are in stock?",
+      "reference": "$110.00 and 54 in stock",
+      "evidence": "| SKU-1007 | Flange model 7 | 54 | $110.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-24",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What's the price of SKU-1030?",
+      "reference": "$409.00",
+      "evidence": "| SKU-1030 | Sprocket model 30 | 15 | $409.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-25",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the stock level for SKU-1029?",
+      "reference": "8",
+      "evidence": "| SKU-1029 | Gadget model 29 | 8 | $396.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-26",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "How many Widget model 36 units are in stock, and at what price?",
+      "reference": "7 units at $87.00",
+      "evidence": "| SKU-1036 | Widget model 36 | 7 | $87.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-27",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the description of SKU-1015 and its stock?",
+      "reference": "Flange model 15, 10 in stock",
+      "evidence": "| SKU-1015 | Flange model 15 | 10 | $214.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-28",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What does SKU-1018 cost?",
+      "reference": "$253.00",
+      "evidence": "| SKU-1018 | Sprocket model 18 | 31 | $253.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-29",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "How many Gadget model 13 are in stock?",
+      "reference": "46",
+      "evidence": "| SKU-1013 | Gadget model 13 | 46 | $188.00 |"
+    },
+    {
+      "id": "handbook-v1-p2-30",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the supplier for SKU-1010?",
+      "reference": null,
+      "why": "The document does not record supplier information."
+    },
+    {
+      "id": "handbook-v1-p2-31",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the weight of Widget model 4?",
+      "reference": null,
+      "why": "Weight is not an attribute recorded in the table."
+    },
+    {
+      "id": "handbook-v1-p2-32",
+      "document": "handbook-v1",
+      "page": 2,
+      "q": "What is the return policy for defective gadgets?",
+      "reference": null,
+      "why": "No return policy is covered."
+    },
+    {
+      "id": "handbook-v1-p3-33",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What is the unit price of SKU-1045?",
+      "reference": "$204.00",
+      "evidence": "| SKU-1045 | Gadget model 45 | 20 | $204.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-34",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "How many units of SKU-1050 are in stock?",
+      "reference": "5",
+      "evidence": "| SKU-1050 | Sprocket model 50 | 5 | $269.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-35",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "How much does the Widget model 52 cost per unit?",
+      "reference": "$295.00",
+      "evidence": "| SKU-1052 | Widget model 52 | 19 | $295.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-36",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What's the stock level for SKU-1057?",
+      "reference": "54",
+      "evidence": "| SKU-1057 | Gadget model 57 | 54 | $360.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-37",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "Which SKU is the Sprocket model 42 and what is its price?",
+      "reference": "SKU-1042, $165.00",
+      "evidence": "| SKU-1042 | Sprocket model 42 | 49 | $165.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-38",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "Who should I contact with HR questions?",
+      "reference": "The People Team",
+      "evidence": "HR questions go to the People Team."
+    },
+    {
+      "id": "handbook-v1-p3-39",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "Which team handles payroll questions?",
+      "reference": "Finance Operations",
+      "evidence": "Payroll questions go to Finance Operations."
+    },
+    {
+      "id": "handbook-v1-p3-40",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "How many Flange model 47 units are in stock and at what unit price?",
+      "reference": "34 units at $230.00",
+      "evidence": "| SKU-1047 | Flange model 47 | 34 | $230.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-41",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What is the price of SKU-1037?",
+      "reference": "$100.00",
+      "evidence": "| SKU-1037 | Gadget model 37 | 14 | $100.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-42",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "How many units of the Widget model 48 are in stock?",
+      "reference": "41",
+      "evidence": "| SKU-1048 | Widget model 48 | 41 | $243.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-43",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What is the unit price of SKU-1059 and how many are in stock?",
+      "reference": "$386.00 and 18 in stock",
+      "evidence": "| SKU-1059 | Flange model 59 | 18 | $386.00 |"
+    },
+    {
+      "id": "handbook-v1-p3-44",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What is the supplier or manufacturer of SKU-1044?",
+      "reference": null,
+      "why": "The table records only SKU, description, stock and unit price, not suppliers."
+    },
+    {
+      "id": "handbook-v1-p3-45",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "Who do I contact about IT support issues?",
+      "reference": null,
+      "why": "Only HR (People Team) and payroll (Finance Operations) contacts are given, not IT."
+    },
+    {
+      "id": "handbook-v1-p3-46",
+      "document": "handbook-v1",
+      "page": 3,
+      "q": "What is the company's parental leave policy?",
+      "reference": null,
+      "why": "The document names who to ask about HR matters but does not state any leave policy."
+    },
+    {
+      "id": "sales-report-p1-47",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What were Store 1003's net sales in Q2 2025?",
+      "reference": "$42,200",
+      "evidence": "| Store 1003 | West | $11,600 | $26,900 | $42,200 | $17,400 | $98,100 |"
+    },
+    {
+      "id": "sales-report-p1-48",
+      "document": "sales-report",
+      "page": 1,
+      "q": "Which region is Store 1014 in?",
+      "reference": "Central",
+      "evidence": "| Store 1014 | Central | $18,700 | $34,000 | $49,300 | $24,500 | $126,500 |"
+    },
+    {
+      "id": "sales-report-p1-49",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What was the full-year 2025 net sales for Store 1010?",
+      "reference": "$119,900",
+      "evidence": "| Store 1010 | North | $27,100 | $42,300 | $17,600 | $32,900 | $119,900 |"
+    },
+    {
+      "id": "sales-report-p1-50",
+      "document": "sales-report",
+      "page": 1,
+      "q": "How much did Store 1016 sell in Q3 2025?",
+      "reference": "$49,800",
+      "evidence": "| Store 1016 | South | $34,600 | $49,800 | $25,100 | $40,400 | $149,900 |"
+    },
+    {
+      "id": "sales-report-p1-51",
+      "document": "sales-report",
+      "page": 1,
+      "q": "Who should I contact with questions about the sales figures?",
+      "reference": "The Finance Analytics team",
+      "evidence": "Questions about these figures go to the Finance Analytics team."
+    },
+    {
+      "id": "sales-report-p1-52",
+      "document": "sales-report",
+      "page": 1,
+      "q": "Does the report include store openings and closures?",
+      "reference": "No, they are not included.",
+      "evidence": "Store openings and closures during the year are not included."
+    },
+    {
+      "id": "sales-report-p1-53",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What were Store 1021's Q4 2025 and full-year sales?",
+      "reference": "Q4 was $34,200 and full year was $148,300.",
+      "evidence": "| Store 1021 | South | $34,200 | $49,400 | $24,700 | $40,000 | $148,300 |"
+    },
+    {
+      "id": "sales-report-p1-54",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What were Store 1023's Q1 2025 sales?",
+      "reference": "$15,800",
+      "evidence": "| Store 1023 | West | $10,000 | $25,300 | $40,500 | $15,800 | $91,600 |"
+    },
+    {
+      "id": "sales-report-p1-55",
+      "document": "sales-report",
+      "page": 1,
+      "q": "Which region is Store 1007 in and what were its full-year sales?",
+      "reference": "East, $144,800",
+      "evidence": "| Store 1007 | East | $43,300 | $18,600 | $33,800 | $49,100 | $144,800 |"
+    },
+    {
+      "id": "sales-report-p1-56",
+      "document": "sales-report",
+      "page": 1,
+      "q": "How many stores does the report cover and for what fiscal year?",
+      "reference": "90 stores, fiscal year 2025",
+      "evidence": "This report lists net sales for each of our 90 stores for fiscal year 2025, by quarter, in US dollars."
+    },
+    {
+      "id": "sales-report-p1-57",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What was Store 1019's Q2 2025 net sales?",
+      "reference": "$48,900",
+      "evidence": "| Store 1019 | Central | $18,300 | $33,600 | $48,900 | $24,100 | $124,900 |"
+    },
+    {
+      "id": "sales-report-p1-58",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What were Store 1012's Q3 2025 sales?",
+      "reference": "$18,200",
+      "evidence": "| Store 1012 | East | $42,900 | $18,200 | $33,400 | $48,700 | $143,200 |"
+    },
+    {
+      "id": "sales-report-p1-59",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What were Store 1005's net sales in Q4 2024?",
+      "reference": null,
+      "why": "Only fiscal year 2025 figures are given; no 2024 data."
+    },
+    {
+      "id": "sales-report-p1-60",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What was the profit margin for Store 1008?",
+      "reference": null,
+      "why": "The document records only net sales, not profit or margins."
+    },
+    {
+      "id": "sales-report-p1-61",
+      "document": "sales-report",
+      "page": 1,
+      "q": "How many employees work at Store 1011?",
+      "reference": null,
+      "why": "Staffing data is not recorded."
+    },
+    {
+      "id": "sales-report-p1-62",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What was Store 1002's sales growth versus the prior year?",
+      "reference": null,
+      "why": "No prior-year figures are provided, so growth can't be determined."
+    },
+    {
+      "id": "sales-report-p1-63",
+      "document": "sales-report",
+      "page": 1,
+      "q": "What are the sales targets for each region in 2025?",
+      "reference": null,
+      "why": "The document lists no targets or regional totals."
+    },
+    {
+      "id": "sales-report-p2-64",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What was Store 1030's full year 2025 sales?",
+      "reference": "$113,300",
+      "evidence": "| Store 1030 | North | $25,400 | $40,700 | $16,000 | $31,200 | $113,300 |"
+    },
+    {
+      "id": "sales-report-p2-65",
+      "document": "sales-report",
+      "page": 2,
+      "q": "Which region is Store 1038 in?",
+      "reference": "West",
+      "evidence": "| Store 1038 | West | $48,800 | $24,100 | $39,300 | $14,600 | $126,800 |"
+    },
+    {
+      "id": "sales-report-p2-66",
+      "document": "sales-report",
+      "page": 2,
+      "q": "How much did Store 1042 sell in Q3 2025?",
+      "reference": "$15,700",
+      "evidence": "| Store 1042 | East | $40,500 | $15,700 | $31,000 | $46,300 | $133,500 |"
+    },
+    {
+      "id": "sales-report-p2-67",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What were Store 1027's Q1 2025 sales?",
+      "reference": "$47,500",
+      "evidence": "| Store 1027 | East | $41,700 | $17,000 | $32,200 | $47,500 | $138,400 |"
+    },
+    {
+      "id": "sales-report-p2-68",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What was Store 1045's Q4 2025 revenue and which region is it in?",
+      "reference": "$24,200, North region",
+      "evidence": "| Store 1045 | North | $24,200 | $39,500 | $14,800 | $30,000 | $108,500 |"
+    },
+    {
+      "id": "sales-report-p2-69",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What is the full year total for Store 1051?",
+      "reference": "$138,500",
+      "evidence": "| Store 1051 | South | $31,700 | $47,000 | $22,300 | $37,500 | $138,500 |"
+    },
+    {
+      "id": "sales-report-p2-70",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What were Store 1033's Q2 2025 sales?",
+      "reference": "$39,700",
+      "evidence": "| Store 1033 | West | $49,200 | $24,500 | $39,700 | $15,000 | $128,400 |"
+    },
+    {
+      "id": "sales-report-p2-71",
+      "document": "sales-report",
+      "page": 2,
+      "q": "Which region does Store 1034 belong to, and what was its full year figure?",
+      "reference": "Central; $120,100",
+      "evidence": "| Store 1034 | Central | $17,100 | $32,400 | $47,700 | $22,900 | $120,100 |"
+    },
+    {
+      "id": "sales-report-p2-72",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What did Store 1048 make in Q1 2025?",
+      "reference": "$13,800",
+      "evidence": "| Store 1048 | West | $48,000 | $23,200 | $38,500 | $13,800 | $123,500 |"
+    },
+    {
+      "id": "sales-report-p2-73",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What was Store 1056's Q3 2025 sales figure?",
+      "reference": "$46,600",
+      "evidence": "| Store 1056 | South | $31,300 | $46,600 | $21,900 | $37,100 | $136,900 |"
+    },
+    {
+      "id": "sales-report-p2-74",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What was Store 1060's full year 2025 sales?",
+      "reference": "$103,600",
+      "evidence": "| Store 1060 | North | $23,000 | $38,300 |  | $28,800 | $103,600 |"
+    },
+    {
+      "id": "sales-report-p2-75",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What were Store 1036's Q4 2025 sales?",
+      "reference": "$33,000",
+      "evidence": "| Store 1036 | South | $33,000 | $48,200 | $23,500 | $38,800 | $143,500 |"
+    },
+    {
+      "id": "sales-report-p2-76",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What were Store 1040's sales in Q4 2024?",
+      "reference": null,
+      "why": "The document only covers 2025 quarters, not 2024."
+    },
+    {
+      "id": "sales-report-p2-77",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What is the profit margin for Store 1031?",
+      "reference": null,
+      "why": "Only sales figures are recorded, not profit or margins."
+    },
+    {
+      "id": "sales-report-p2-78",
+      "document": "sales-report",
+      "page": 2,
+      "q": "Who is the manager of Store 1049?",
+      "reference": null,
+      "why": "Manager names are not recorded in the document."
+    },
+    {
+      "id": "sales-report-p2-79",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What were Store 1050's sales in January 2025?",
+      "reference": null,
+      "why": "Data is quarterly, not monthly."
+    },
+    {
+      "id": "sales-report-p2-80",
+      "document": "sales-report",
+      "page": 2,
+      "q": "What is the sales target for Store 1044 in 2025?",
+      "reference": null,
+      "why": "The document lists actual sales but no targets."
+    },
+    {
+      "id": "sales-report-p3-81",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What were Store 1061's full year sales in 2025?",
+      "reference": "$135,300",
+      "evidence": "| Store 1061 | South | $30,900 | $46,200 | $21,500 | $36,700 | $135,300 |"
+    },
+    {
+      "id": "sales-report-p3-82",
+      "document": "sales-report",
+      "page": 3,
+      "q": "Which region is Store 1064 in?",
+      "reference": "Central",
+      "evidence": "| Store 1064 | Central | $14,700 | $30,000 | $45,200 | $20,500 | $110,400 |"
+    },
+    {
+      "id": "sales-report-p3-83",
+      "document": "sales-report",
+      "page": 3,
+      "q": "How much did Store 1072 sell in Q3 2025?",
+      "reference": "$13,300",
+      "evidence": "| Store 1072 | East | $38,000 | $13,300 | $28,600 | $43,800 | $123,700 |"
+    },
+    {
+      "id": "sales-report-p3-84",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What was Store 1080's Q2 2025 revenue?",
+      "reference": "$11,900",
+      "evidence": "| Store 1080 | North | $21,400 | $36,700 | $11,900 | $27,200 | $97,200 |"
+    },
+    {
+      "id": "sales-report-p3-85",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What were Store 1068's Q1 2025 sales and its region?",
+      "reference": "$12,200, West region",
+      "evidence": "| Store 1068 | West | $46,400 | $21,600 | $36,900 | $12,200 | $117,100 |"
+    },
+    {
+      "id": "sales-report-p3-86",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What is Store 1075's Q4 2025 figure?",
+      "reference": "$21,800",
+      "evidence": "| Store 1075 | North | $21,800 | $37,100 | $12,300 | $27,600 | $98,800 |"
+    },
+    {
+      "id": "sales-report-p3-87",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What is the full-year total for Store 1085?",
+      "reference": "$95,600",
+      "evidence": "| Store 1085 | North | $21,000 | $36,300 | $11,500 | $26,800 | $95,600 |"
+    },
+    {
+      "id": "sales-report-p3-88",
+      "document": "sales-report",
+      "page": 3,
+      "q": "Are the sales figures audited?",
+      "reference": "No, they are unaudited.",
+      "evidence": "Figures are unaudited."
+    },
+    {
+      "id": "sales-report-p3-89",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What were Store 1077's Q4 2025 and Q1 2025 sales?",
+      "reference": "Q4 2025 was $37,600 and Q1 2025 was $43,400.",
+      "evidence": "| Store 1077 | East | $37,600 | $12,900 | $28,200 | $43,400 | $122,100 |"
+    },
+    {
+      "id": "sales-report-p3-90",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What was Store 1089's Q3 2025 revenue?",
+      "reference": "$27,900",
+      "evidence": "| Store 1089 | Central | $12,700 | $27,900 | $43,200 | $18,500 | $102,300 |"
+    },
+    {
+      "id": "sales-report-p3-91",
+      "document": "sales-report",
+      "page": 3,
+      "q": "Which region is Store 1083 in and what were its full year sales?",
+      "reference": "West, $112,200",
+      "evidence": "| Store 1083 | West | $45,100 | $20,400 | $35,700 | $11,000 | $112,200 |"
+    },
+    {
+      "id": "sales-report-p3-92",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What were Store 1061's sales in Q4 2024?",
+      "reference": null,
+      "why": "The document only covers 2025 quarters, not 2024."
+    },
+    {
+      "id": "sales-report-p3-93",
+      "document": "sales-report",
+      "page": 3,
+      "q": "What is Store 1074's Q1 2026 forecast?",
+      "reference": null,
+      "why": "No forecasts or 2026 figures are given."
+    }
+  ]
+}
