@@ -17,12 +17,16 @@ async function postJson<T>(url: string, key: string | undefined, body: unknown, 
     });
     if (res.ok) return (await res.json()) as T;
     const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= 5) {
+    // Accounts without a payment method are limited per minute, so keep trying for ~2 minutes.
+    if (!retryable || attempt >= 7) {
       // Provider error bodies can echo input text, so log status only.
       throw new ProviderError(`${what} failed with HTTP ${res.status}`);
     }
     const retryAfter = Number(res.headers.get("retry-after"));
-    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt + Math.random() * 500;
+    const wait =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter * 1000
+        : Math.min(30_000, 1000 * 2 ** attempt) + Math.random() * 500;
     logger.warn({ status: res.status, attempt, wait }, `${what} rate-limited or failed; retrying`);
     await sleep(wait);
   }
