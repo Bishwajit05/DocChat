@@ -14,7 +14,8 @@
     "check:keys": "npm run check:keys -w @rag/api",
     "test": "npm test -w @rag/api",
     "test:acceptance": "npm run test:acceptance -w @rag/api",
-    "eval:chunking": "npm run eval:chunking -w @rag/api --"
+    "eval:chunking": "npm run eval:chunking -w @rag/api --",
+    "eval:rag": "npm run eval:rag -w @rag/api --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
