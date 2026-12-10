@@ -98,14 +98,14 @@ export default function DocumentsPage() {
   if (!user) return null;
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-      <header className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Your documents</h1>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/chat" className="rounded-md bg-zinc-900 px-3 py-1.5 text-white dark:bg-white dark:text-black">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="whitespace-nowrap text-2xl font-semibold">Your documents</h1>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Link href="/chat" className="whitespace-nowrap rounded-md bg-zinc-900 px-3 py-1.5 text-white dark:bg-white dark:text-black">
             Ask a question
           </Link>
           <span className="text-zinc-500">{user.email}</span>
-          <button onClick={logout} className="underline">Sign out</button>
+          <button onClick={logout} className="whitespace-nowrap underline">Sign out</button>
         </div>
       </header>
 
