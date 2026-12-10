@@ -137,3 +137,17 @@ describe("Overview questions skip the relevance cutoff, specific ones don't", ()
       assert.ok(!isOverviewQuestion(q), q);
   });
 });
+
+describe("Chunking eval baseline: recursive character splitter", () => {
+  test("respects the size limit and overlaps neighbouring chunks", async () => {
+    const { recursiveSplit } = await import("../src/eval/baseline-splitter.js");
+    const words = Array.from({ length: 600 }, (_, i) => `word${i}`).join(" ");
+    const chunks = recursiveSplit(words, { chunkSize: 200, chunkOverlap: 50 });
+    assert.ok(chunks.length > 1);
+    for (const c of chunks) assert.ok(c.length <= 200, `chunk of ${c.length} chars`);
+    for (let i = 1; i < chunks.length; i++) {
+      const lastWord = chunks[i - 1]!.split(" ").at(-1)!;
+      assert.ok(chunks[i]!.includes(lastWord), "next chunk repeats the end of the previous one");
+    }
+  });
+});

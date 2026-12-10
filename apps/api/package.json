@@ -13,7 +13,8 @@
     "check:keys": "tsx src/scripts/check-keys.ts",
     "calibrate": "tsx src/scripts/calibrate.ts",
     "test": "node --import tsx --test test/unit.test.ts",
-    "test:acceptance": "node --import tsx --test --test-concurrency=1 --test-timeout=600000 test/acceptance.test.ts"
+    "test:acceptance": "node --import tsx --test --test-concurrency=1 --test-timeout=600000 test/acceptance.test.ts",
+    "eval:chunking": "tsx src/scripts/eval-chunking.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
