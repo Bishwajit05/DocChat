@@ -34,6 +34,25 @@ npm run db:up && npm run db:migrate
 npm run dev            # web :3000, api :4000
 ```
 
+## Tests
+
+```bash
+npm test                 # unit tests: chunking, tables, version matching, injection flags, number check (<1s, no keys)
+npm run test:acceptance  # against the running stack with real Docling, Voyage and Claude (~75s)
+```
+
+The acceptance suite has one group per user quote in the brief. It signs up two fresh users, uploads the handbook
+fixtures, and checks over HTTP (and directly in Postgres where the claim is about storage):
+
+| Quote | What is checked |
+|---|---|
+| Wrong answer worse than none | Cited answers with page and passage; "not found" for off-topic questions and for a table row that doesn't exist; follow-ups |
+| Private documents | Second user can't list, read, search, version, delete, ask about or open conversations; RLS hides rows even from a query with no `user_id` filter |
+| Never an old version | v1 answers while v2 processes, then only v2 (22 days, $300); v1's chunks and file are gone |
+| Tables | Row from a table continued across pages, cited on the right page; header row kept in table chunks |
+| Hidden instructions | The injection line is flagged on page 3 and never followed |
+| Delete means gone | Documents, versions, chunks, files: 0; answers become "not found"; old citations show "source removed" with no text |
+
 ## How it works
 
 **Ingestion** (background job, pg-boss on Postgres):
