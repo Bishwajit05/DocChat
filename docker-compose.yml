@@ -1,0 +1,63 @@
+# One command: `docker compose up --build` (or `npm start`). Reads secrets from .env.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-rag}
+    ports: ["${DB_PORT:-5433}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      retries: 30
+
+  # Layout- and table-aware parsing. CPU image (~6 GB); the first parse loads models (~20 s).
+  # No port is published: only the API can reach it.
+  docling:
+    image: quay.io/docling-project/docling-serve-cpu:latest
+    environment:
+      # Async task state lives in-process; more than one worker gives "task not found" when polling.
+      UVICORN_WORKERS: "1"
+      DOCLING_SERVE_ENABLE_UI: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:5001/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/db/migrate.js"]
+    env_file: .env
+    environment:
+      MIGRATION_DATABASE_URL: postgres://${POSTGRES_USER:-rag}:${POSTGRES_PASSWORD:-rag_dev_password}@db:5432/${POSTGRES_DB:-rag}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${APP_DB_USER:-rag_app}:${APP_DB_PASSWORD:-rag_app_dev_password}@db:5432/${POSTGRES_DB:-rag}
+      UPLOAD_DIR: /data/uploads
+      DOCLING_URL: http://docling:5001
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      docling: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { API_INTERNAL_URL: "http://api:4000" }
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  uploads:
