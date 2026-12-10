@@ -23,12 +23,21 @@ export type RetrievedChunk = {
   rerankScore: number | null;
 };
 
-export type RetrieveOptions = { candidates?: number; topK?: number; minScore?: number };
+export type RetrieveOptions = {
+  candidates?: number;
+  topK?: number;
+  minScore?: number;
+  /** Which searches feed the fusion. Default: both. (The other values exist for the eval's comparisons.) */
+  search?: "hybrid" | "vector" | "keyword";
+  /** Rerank and apply the relevance cutoff. Default: true when a reranker is configured. */
+  rerank?: boolean;
+};
 
 export async function retrieve(userId: string, query: string, opts: RetrieveOptions = {}): Promise<RetrievedChunk[]> {
   const candidates = opts.candidates ?? 25;
   const topK = opts.topK ?? 8;
   const minScore = opts.minScore ?? env.RERANK_MIN_SCORE;
+  const search = opts.search ?? "hybrid";
 
   const [queryVector] = await embed([query], "query");
   const fused = await withUser(userId, async (db) => {
@@ -46,7 +55,7 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
          SELECT id, row_number() OVER (ORDER BY dist) AS r FROM (
            SELECT c.id, c.embedding <=> $2::vector AS dist
              FROM chunks c
-            WHERE c.user_id = $1 AND c.version_id IN (SELECT vid FROM active)
+            WHERE $5::boolean AND c.user_id = $1 AND c.version_id IN (SELECT vid FROM active)
             ORDER BY c.embedding <=> $2::vector
             LIMIT 40) s
        ),
@@ -58,7 +67,7 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
          SELECT id, row_number() OVER (ORDER BY rank DESC) AS r FROM (
            SELECT c.id, ts_rank_cd(c.tsv, q.tsq) AS rank
              FROM chunks c, q
-            WHERE q.tsq IS NOT NULL AND c.user_id = $1 AND c.version_id IN (SELECT vid FROM active) AND c.tsv @@ q.tsq
+            WHERE $6::boolean AND q.tsq IS NOT NULL AND c.user_id = $1 AND c.version_id IN (SELECT vid FROM active) AND c.tsv @@ q.tsq
             ORDER BY rank DESC
             LIMIT 40) s
        ),
@@ -77,13 +86,13 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
          JOIN documents d ON d.id = c.document_id
          JOIN document_versions v ON v.id = c.version_id
         ORDER BY f.fused_score DESC`,
-      [userId, `[${queryVector!.join(",")}]`, query, candidates],
+      [userId, `[${queryVector!.join(",")}]`, query, candidates, search !== "keyword", search !== "vector"],
     );
     return rows;
   });
   if (fused.length === 0) return [];
 
-  if (!rerankAvailable()) {
+  if (!rerankAvailable() || opts.rerank === false) {
     // Without a reranker there is no calibrated relevance score, so nothing can be dropped as
     // irrelevant. Only acceptable for local tests.
     return fused.slice(0, topK).map((c) => ({ ...c, rerankScore: null }));
