@@ -58,6 +58,32 @@ fixtures, and checks over HTTP (and directly in Postgres where the claim is abou
 | Hidden instructions | The injection line is flagged on page 3 and never followed |
 | Delete means gone | Documents, versions, chunks, files: 0; answers become "not found"; old citations show "source removed" with no text |
 
+## Chunking eval: does the custom chunker earn its keep?
+
+`npm run eval:chunking` parses the handbook once with Docling and chunks it two ways: our structure-aware
+chunker, and the recursive 1000-character / 200-overlap splitter most RAG tutorials use. Both go through the app's
+real retrieval and answer steps (Voyage embeddings and reranker, relevance cutoff, Claude with citations, the
+grounding check) on 21 questions: 7 about text, 3 about a small table, 6 about rows of a 60-row table that crosses a
+page, and 5 the document can't answer. Full results: [docs/chunking-eval.md](docs/chunking-eval.md).
+
+| | Structure-aware (ours) | Recursive 1000/200 |
+|---|---|---|
+| Correct (answer, or "not found" when it isn't there) | 21/21 | 21/21 |
+| Wrong answers | 0 | 0 |
+| A retrieved chunk holds everything needed (for tables: the row *and* its header) | 100% | 69% |
+| Cited the right page | 100% | 100% |
+
+**The honest reading: on this document, the custom chunker did not produce better answers.** The baseline cut
+the price table into pieces, and for 5 of 6 table questions the row reached Claude without the header that says
+which number is "Stock" and which is "Unit price". Claude answered correctly anyway, because in this table the
+columns are guessable from the values (`SKU-1042 | Sprocket model 42 | 49 | $165.00` has one plausible price), and
+the 3-page document is small enough that retrieval never had to pick between competing passages.
+
+What the eval does show is that the baseline leaves the model guessing column meanings on a third of the answerable
+questions. That is where wrong answers would come from in tables whose columns look alike (quarterly figures,
+min/max/default limits), which this fixture doesn't test. Until it does, the evidence for the custom chunker is
+"complete evidence every time", not "better answers".
+
 ## How it works
 
 **Ingestion** (background job, pg-boss on Postgres):
