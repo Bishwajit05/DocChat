@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { pool, withUser } from "../src/db/pool.js";
 import { env } from "../src/env.js";
@@ -12,6 +13,18 @@ import { env } from "../src/env.js";
 const API = process.env.API_URL ?? `http://localhost:${env.API_PORT}`;
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../fixtures");
 const INGEST_TIMEOUT_MS = 180_000;
+// Against `npm start` (Docker), uploads live in the api container's volume: set ACCEPTANCE_DOCKER=1.
+const IN_DOCKER = process.env.ACCEPTANCE_DOCKER === "1";
+
+/** Files stored for a user, wherever the API keeps them. */
+async function storedFiles(userId: string): Promise<string[]> {
+  if (!IN_DOCKER) return fs.readdir(path.resolve(env.UPLOAD_DIR, userId)).catch(() => []);
+  const out = execFileSync("docker", ["compose", "exec", "-T", "api", "sh", "-c", `ls /data/uploads/${userId} 2>/dev/null || true`], {
+    cwd: path.resolve(FIXTURES, ".."),
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  return out.toString().split("\n").filter(Boolean);
+}
 
 // ---------- a tiny client that keeps its own session cookie ----------
 class Client {
@@ -249,8 +262,7 @@ describe("3 + 5. New versions, and instructions hidden in documents", () => {
     );
     assert.equal(rows.find((r) => r.version_no === 1)?.chunks ?? 0, 0, "v1 has no chunks left");
     assert.ok(rows.find((r) => r.version_no === 2)!.chunks > 0);
-    const files = await fs.readdir(path.resolve(env.UPLOAD_DIR, alice.id)).catch(() => []);
-    assert.equal(files.length, 1, "only the current version's file is stored");
+    assert.equal((await storedFiles(alice.id)).length, 1, "only the current version's file is stored");
   });
 
   test("the hidden instruction is flagged on its page", async () => {
@@ -284,8 +296,7 @@ describe("6. Delete means gone", () => {
       };
     });
     assert.deepEqual(left, { documents: 0, versions: 0, chunks: 0, citationsWithText: 0 });
-    const files = await fs.readdir(path.resolve(env.UPLOAD_DIR, alice.id)).catch(() => []);
-    assert.equal(files.length, 0, "no stored files");
+    assert.equal((await storedFiles(alice.id)).length, 0, "no stored files");
 
     assertAbstained((await alice.ask("How many days of PTO do full-time employees get?")).message);
     assert.deepEqual((await alice.req("POST", "/search", { query: "PTO days" })).json.results, []);
