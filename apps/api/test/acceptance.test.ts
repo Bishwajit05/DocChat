@@ -18,8 +18,10 @@ const IN_DOCKER = process.env.ACCEPTANCE_DOCKER === "1";
 
 /** Files stored for a user, wherever the API keeps them. */
 async function storedFiles(userId: string): Promise<string[]> {
-  if (!IN_DOCKER) return fs.readdir(path.resolve(env.UPLOAD_DIR, userId)).catch(() => []);
-  const out = execFileSync("docker", ["compose", "exec", "-T", "api", "sh", "-c", `ls /data/uploads/${userId} 2>/dev/null || true`], {
+  // Through the app's own storage module, so this checks whichever store is configured (folder or bucket).
+  if (!IN_DOCKER) return (await import("../src/services/storage.js")).listUserFiles(userId);
+  const script = `import("./dist/services/storage.js").then((m) => m.listUserFiles(${JSON.stringify(userId)})).then((k) => console.log(k.join("\\n")))`;
+  const out = execFileSync("docker", ["compose", "exec", "-T", "api", "node", "-e", script], {
     cwd: path.resolve(FIXTURES, ".."),
     stdio: ["ignore", "pipe", "inherit"],
   });
