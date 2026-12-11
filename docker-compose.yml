@@ -84,7 +84,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args: { API_INTERNAL_URL: "http://api:4000" }
     restart: unless-stopped
-    # Loopback only: put an HTTPS reverse proxy in front (README, "Deploy to a VPS"). In production the
+    # Loopback only: put an HTTPS reverse proxy in front. In production the
     # session cookie is Secure, so sign-in only works over HTTPS anyway.
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on: [api]
