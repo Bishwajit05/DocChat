@@ -10,6 +10,7 @@ import { isOverviewQuestion, selectOverviewChunks } from "../src/services/retrie
 import { cleanRoute, fallbackRoute } from "../src/services/router.js";
 import { cleanTitle, fallbackTitle } from "../src/services/conversationTitle.js";
 import { cleanQuestions } from "../src/services/summary.js";
+import { loginBody, signupBody } from "../src/lib/credentials.js";
 
 // ---------- helpers to build a small DoclingDocument ----------
 const cell = (text: string, header = false) => ({ text, column_header: header, row_header: false });
@@ -280,3 +281,43 @@ describe("Chat history titles and suggested questions", () => {
     assert.deepEqual(cleanQuestions("nope"), []);
   });
 });
+
+describe("Sign-up and sign-in validation", () => {
+  const signupError = (email: string, password: string) => {
+    const r = signupBody.safeParse({ email, password });
+    return r.success ? null : r.error.issues[0]!.message;
+  };
+
+  test("accepts a strong password and normalises the email", () => {
+    assert.deepEqual(signupBody.parse({ email: "  Ana@Example.COM ", password: "Harbour#2027" }), {
+      email: "ana@example.com",
+      password: "Harbour#2027",
+    });
+  });
+
+  test("rejects malformed emails", () => {
+    for (const e of ["", "ana", "ana@", "ana@example", "@example.com", "ana @example.com", "ana@@example.com"]) {
+      assert.ok(signupError(e, "Harbour#2027"), `should reject ${JSON.stringify(e)}`);
+    }
+  });
+
+  test("names every missing password rule", () => {
+    assert.equal(signupError("a@b.co", "Ab#1"), "Password needs at least 8 characters");
+    assert.equal(signupError("a@b.co", "harbour#2027"), "Password needs one capital letter");
+    assert.equal(signupError("a@b.co", "Harbour#xyz"), "Password needs one number");
+    assert.equal(signupError("a@b.co", "Harbour2027"), "Password needs one special character");
+    assert.equal(signupError("a@b.co", "Harbour 2027"), "Password needs one special character", "a space is not special");
+    assert.equal(signupError("a@b.co", "password"), "Password needs one capital letter, one number, one special character");
+  });
+
+  test("refuses passwords bcrypt would truncate", () => {
+    assert.equal(signupError("a@b.co", "Aa1#" + "x".repeat(68)), null, "72 bytes is fine");
+    assert.equal(signupError("a@b.co", "Aa1#" + "x".repeat(69)), "Use at most 72 characters");
+  });
+
+  test("sign-in does not apply the new rules, so older accounts still work", () => {
+    assert.ok(loginBody.safeParse({ email: "a@b.co", password: "old-password" }).success);
+    assert.ok(!loginBody.safeParse({ email: "a@b.co", password: "" }).success);
+  });
+});
+

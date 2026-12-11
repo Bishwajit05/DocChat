@@ -54,7 +54,7 @@ class Client {
   }
 
   async signup() {
-    const r = await this.req("POST", "/auth/signup", { email: this.email, password: "acceptance-pass-1" });
+    const r = await this.req("POST", "/auth/signup", { email: this.email, password: "Acceptance-pass-1" });
     assert.equal(r.status, 201, `signup: ${JSON.stringify(r.json)}`);
     this.id = r.json.id;
   }
@@ -363,7 +363,7 @@ describe("6. Deleting the account", () => {
     await carol.ask("How many days of PTO do full-time employees get?");
 
     assert.equal((await carol.req("DELETE", "/auth/me", { password: "wrong-password" })).status, 401);
-    assert.equal((await carol.req("DELETE", "/auth/me", { password: "acceptance-pass-1" })).status, 204);
+    assert.equal((await carol.req("DELETE", "/auth/me", { password: "Acceptance-pass-1" })).status, 204);
 
     const left = await withUser(carol.id, async (db) => {
       const q = async (sql: string) => (await db.query(sql, [carol.id])).rows[0].n as number;
@@ -377,7 +377,7 @@ describe("6. Deleting the account", () => {
     assert.deepEqual(left, { users: 0, documents: 0, chunks: 0, conversations: 0 });
     assert.equal((await storedFiles(carol.id)).length, 0, "no stored files");
     assert.equal((await carol.req("GET", "/auth/me")).status, 401, "the session no longer works");
-    const again = await carol.req("POST", "/auth/login", { email: carol.email, password: "acceptance-pass-1" });
+    const again = await carol.req("POST", "/auth/login", { email: carol.email, password: "Acceptance-pass-1" });
     assert.equal(again.status, 401, "the account cannot sign in");
   });
 });

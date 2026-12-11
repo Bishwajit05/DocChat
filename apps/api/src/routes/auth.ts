@@ -5,6 +5,7 @@ import { pool, withUser } from "../db/pool.js";
 import { logger } from "../lib/logger.js";
 import { cancelIngest } from "../lib/queue.js";
 import { deleteFile, listUserFiles } from "../services/storage.js";
+import { loginBody, signupBody } from "../lib/credentials.js";
 import { createSession, destroySession, SESSION_COOKIE } from "../lib/auth.js";
 import { requireAuth, uid } from "../middleware/requireAuth.js";
 
@@ -13,13 +14,8 @@ export const authRouter = Router();
 // Real hash of a throwaway value, so login takes the same time whether or not the email exists.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
-const credentials = z.object({
-  email: z.email().transform((e) => e.trim().toLowerCase()),
-  password: z.string().min(8, "Password must be at least 8 characters").max(200),
-});
-
 authRouter.post("/signup", async (req, res) => {
-  const parsed = credentials.safeParse(req.body);
+  const parsed = signupBody.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message });
   const { email, password } = parsed.data;
   const hash = await bcrypt.hash(password, 12);
@@ -34,7 +30,7 @@ authRouter.post("/signup", async (req, res) => {
 });
 
 authRouter.post("/login", async (req, res) => {
-  const parsed = credentials.safeParse(req.body);
+  const parsed = loginBody.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid email or password" });
   const { email, password } = parsed.data;
   const { rows } = await pool.query<{ id: string; password_hash: string }>(

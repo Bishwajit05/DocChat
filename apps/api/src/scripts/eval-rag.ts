@@ -74,7 +74,7 @@ async function setupUser(): Promise<{ userId: string; cleanup: () => Promise<voi
     return { status: res.status, json: await res.json().catch(() => null) };
   };
   const email = `rag-eval-${Date.now().toString(36)}@eval.test`;
-  const signup = await call("POST", "/auth/signup", JSON.stringify({ email, password: "rag-eval-password-1" }), true);
+  const signup = await call("POST", "/auth/signup", JSON.stringify({ email, password: "Rag-eval-password-1" }), true);
   if (signup.status !== 201) throw new Error(`signup failed at ${API}: ${signup.status}. Is the stack running?`);
   for (const fx of FIXTURES) {
     const form = new FormData();
