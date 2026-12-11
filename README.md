@@ -54,6 +54,41 @@ npm run db:up && npm run db:migrate
 npm run dev            # web :3000, api :4000
 ```
 
+## Deploy to a VPS
+
+The same `docker compose` stack runs on a server. Compose publishes only the web app and Postgres, both on
+`127.0.0.1`, so the app is reached through an HTTPS reverse proxy (needed anyway: in production the session cookie
+is `Secure`, so sign-in only works over HTTPS). Every service restarts after a crash or reboot.
+
+1. **Server**: Ubuntu 24.04, at least 4 vCPU, 8 GB RAM (16 GB is comfortable: Docling parses on the CPU) and
+   40 GB disk. Point a DNS A record (e.g. `docs.example.com`) at it.
+2. **Docker**: `curl -fsSL https://get.docker.com | sh`
+3. **Code**: `git clone` the repository (for a private repository, add a read-only deploy key to the server).
+4. **`.env`**: `cp .env.example .env`, then set new random values (`openssl rand -hex 32`) for
+   `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `STORAGE_SECRET_KEY` and `SESSION_SECRET`, and add
+   `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY`. Unset passwords fall back to the development ones.
+5. **Start**: `docker compose up -d --build` (the first run downloads Docling, ~6 GB).
+6. **HTTPS** with Caddy, which gets and renews the certificate itself:
+   ```bash
+   sudo apt install -y caddy
+   echo 'docs.example.com {
+       reverse_proxy 127.0.0.1:3000
+   }' | sudo tee /etc/caddy/Caddyfile && sudo systemctl reload caddy
+   ```
+7. **Firewall**: `sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable`
+
+**Update**: `git pull && docker compose up -d --build` (migrations run on start).
+
+**Backups**: all data is in two volumes, the database and the uploaded files. For example, nightly from cron:
+
+```bash
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > db-$(date +%F).dump
+docker compose exec -T storage tar czf - -C /data . > files-$(date +%F).tgz
+```
+
+Copy them off the server. Restore the database with `pg_restore --clean`; a document's chunks only mean something
+with its file, so restore both from the same night.
+
 ## Tests
 
 ```bash
