@@ -163,6 +163,17 @@ describe("Overview questions skip the relevance cutoff, specific ones don't", ()
       "What are the main points of my documents?",
       "tl;dr",
       "Can you give me a brief overview?",
+      // Reported by a user: both used to search, find nothing and answer "not found".
+      "what is this pdf is about?",
+      "Can you give me a summary about the pdf?",
+      "What's this PDF about?",
+      "What is this file all about?",
+      "Give me summary of the pdf",
+      "Can you summarize the pdf for me?",
+      "Summary please",
+      "Tell me about this document",
+      "What's in this pdf?",
+      "Explain this document",
     ])
       assert.ok(isOverviewQuestion(q), q);
   });
@@ -174,6 +185,11 @@ describe("Overview questions skip the relevance cutoff, specific ones don't", ()
       "Summarize the travel policy for contractors",
       "What is the policy about remote work?",
       "Who approves flights?",
+      "Tell me about the PTO policy",
+      "Explain the hotel limit",
+      "What's in the Q3 2025 column for Store 1012?",
+      "What is the PTO policy about?",
+      "Give me a summary of the expense rules",
     ])
       assert.ok(!isOverviewQuestion(q), q);
   });

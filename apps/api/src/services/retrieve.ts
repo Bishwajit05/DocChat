@@ -114,13 +114,23 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
 // For those questions we skip search and hand over passages spread across the document, in reading order.
 
 // Only questions about a whole document; "what does the handbook say about PTO?" stays a normal search.
-const DOC = String.raw`(?:it|this|that|these|the|my|all(?: the| my)?)?\s*(?:docs?|documents?|files?|pdfs?|handbook|reports?|contracts?|manuals?|policy|policies|uploads?)?`;
-const END = String.raw`\s*[?.!]*\s*$`;
+const DOC = String.raw`(?:it|this|that|these|the|my|all(?: the| my)?)?\s*(?:docs?|documents?|files?|pdfs?|handbook|reports?|contracts?|manuals?|policy|policies|uploads?|slides?|deck|spreadsheets?)?`;
+// "... for me", "... please" at the end.
+const END = String.raw`(?:\s+(?:for me|please))?\s*[?.!]*\s*$`;
 const OVERVIEW = [
-  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:give me|write|provide)?\s*(?:a|an)?\s*(?:short|brief|quick|high-level)?\s*(?:summary|overview|tl;?dr|gist|outline)(?:\s+of)?\s*${DOC}${END}`, "i"),
-  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:summari[sz]e|outline|describe)\s*${DOC}${END}`, "i"),
-  new RegExp(String.raw`\bwhat(?:'s| is| are)?\s+${DOC}\s+(?:about|for)${END}`, "i"),
+  // "Give me a summary of the doc", "a summary about the pdf", "summary please", "tl;dr"
+  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:give me|write|provide|show me|i (?:want|need))?\s*(?:a|an|the)?\s*(?:short|brief|quick|high-level)?\s*(?:summary|overview|tl;?dr|gist|outline)(?:\s+(?:of|about|for|on))?\s*${DOC}${END}`, "i"),
+  // "Summarize this document", "Can you summarize the pdf for me?", "Explain this document"
+  new RegExp(String.raw`^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:summari[sz]e|outline|describe|explain)\s*${DOC}${END}`, "i"),
+  // "What is the doc about?", "what is this pdf is about?", "What is this file all about?"
+  new RegExp(String.raw`\bwhat(?:'s| is| are)?\s+${DOC}\s+(?:(?:is|are)\s+)?(?:all\s+)?(?:about|for)${END}`, "i"),
+  // "What does the handbook cover?"
   new RegExp(String.raw`\bwhat (?:do|does)\s+${DOC}\s+(?:cover|contain|include|say|talk about)${END}`, "i"),
+  // "What's in this pdf?"
+  new RegExp(String.raw`\bwhat(?:'s| is)\s+in\s+${DOC}${END}`, "i"),
+  // "Tell me about this document"
+  new RegExp(String.raw`^\s*(?:(?:can|could) you\s+)?tell me (?:more\s+)?about\s+${DOC}${END}`, "i"),
+  // "What are the main points of my documents?"
   new RegExp(String.raw`\b(?:main|key) (?:points|topics|ideas|takeaways)(?:\s+(?:of|in|from))?\s*${DOC}${END}`, "i"),
 ];
 
