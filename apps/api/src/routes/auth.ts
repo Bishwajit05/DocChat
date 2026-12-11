@@ -1,7 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { pool } from "../db/pool.js";
+import { pool, withUser } from "../db/pool.js";
+import { logger } from "../lib/logger.js";
+import { cancelIngest } from "../lib/queue.js";
+import { deleteFile, listUserFiles } from "../services/storage.js";
 import { createSession, destroySession, SESSION_COOKIE } from "../lib/auth.js";
 import { requireAuth, uid } from "../middleware/requireAuth.js";
 
@@ -55,4 +58,30 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     uid(req),
   ]);
   res.json(rows[0]);
+});
+
+// Delete the account and everything in it: documents, versions, chunks, embeddings, conversations, sessions and
+// stored files. The password is asked again so a left-open session can't do it by accident.
+const DeleteBody = z.object({ password: z.string().min(1).max(200) });
+
+authRouter.delete("/me", requireAuth, async (req, res) => {
+  const userId = uid(req);
+  const parsed = DeleteBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Enter your password to delete your account" });
+  const { rows } = await pool.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [userId]);
+  if (!rows[0] || !(await bcrypt.compare(parsed.data.password, rows[0].password_hash))) {
+    return res.status(401).json({ error: "That password isn't right" });
+  }
+  const jobs = await withUser(userId, async (db) =>
+    (await db.query<{ job_id: string | null }>("SELECT job_id FROM document_versions WHERE user_id = $1", [userId])).rows,
+  );
+  // Every user table references users(id) ON DELETE CASCADE, so this one statement removes all their rows.
+  await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+  await cancelIngest(jobs.map((j) => j.job_id).filter((j): j is string => !!j));
+  const keys = await listUserFiles(userId).catch(() => [] as string[]);
+  let failed = 0;
+  for (const k of keys) await deleteFile(k).catch(() => failed++);
+  if (failed) logger.error({ count: failed }, "stored files could not be deleted after account deletion");
+  res.clearCookie(SESSION_COOKIE, { path: "/" });
+  res.status(204).end();
 });

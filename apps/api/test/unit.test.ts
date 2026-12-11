@@ -8,6 +8,8 @@ import { scanForInjection } from "../src/services/warnings.js";
 import { chatReply, interleave, libraryReply, numbersIn, unsupportedNumbers } from "../src/services/answer.js";
 import { isOverviewQuestion, selectOverviewChunks } from "../src/services/retrieve.js";
 import { cleanRoute, fallbackRoute } from "../src/services/router.js";
+import { cleanTitle, fallbackTitle } from "../src/services/conversationTitle.js";
+import { cleanQuestions } from "../src/services/summary.js";
 
 // ---------- helpers to build a small DoclingDocument ----------
 const cell = (text: string, header = false) => ({ text, column_header: header, row_header: false });
@@ -235,8 +237,8 @@ describe("Routing", () => {
   });
   test("the document list reply says what exists and what is processing, with no document text", () => {
     const text = libraryReply([
-      { title: "handbook", ready: true, versionNo: 2, pageCount: 3, processing: false },
-      { title: "report", ready: false, versionNo: null, pageCount: null, processing: true },
+      { id: "a", title: "handbook", ready: true, versionNo: 2, pageCount: 3, processing: false },
+      { id: "b", title: "report", ready: false, versionNo: null, pageCount: null, processing: true },
     ]);
     assert.match(text, /2 documents, 1 searchable/);
     assert.match(text, /\*\*handbook\*\* \(version 2, 3 pages\)/);
@@ -257,5 +259,24 @@ describe("Chunking eval baseline: recursive character splitter", () => {
       const lastWord = chunks[i - 1]!.split(" ").at(-1)!;
       assert.ok(chunks[i]!.includes(lastWord), "next chunk repeats the end of the previous one");
     }
+  });
+});
+
+describe("Chat history titles and suggested questions", () => {
+  test("titles are cleaned, and fall back to the question cut at a word", () => {
+    assert.equal(cleanTitle('"PTO carry-over rules."\n', "q"), "PTO carry-over rules");
+    assert.equal(cleanTitle("", "How many PTO days do I get?"), "How many PTO days do I get?");
+    const long = "What is the daily hotel limit for business travel and who needs to approve international flights?";
+    const t = fallbackTitle(long);
+    assert.ok(t.length <= 61 && t.endsWith("…"), t);
+    assert.ok(long.startsWith(t.slice(0, -1)), "cut at a word boundary, nothing invented");
+  });
+  test("suggested questions: at most 3, deduplicated, sane length, strings only", () => {
+    assert.deepEqual(cleanQuestions(["How many PTO days?", "How many PTO days?", 5, "x", "What is the hotel limit?", "Who approves flights?", "Extra one here?"]), [
+      "How many PTO days?",
+      "What is the hotel limit?",
+      "Who approves flights?",
+    ]);
+    assert.deepEqual(cleanQuestions("nope"), []);
   });
 });
