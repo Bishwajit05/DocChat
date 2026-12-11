@@ -79,11 +79,11 @@ class Client {
   }
 
   /** Ask over SSE and return the final message plus whether any draft text streamed. */
-  async ask(question: string, conversationId?: string) {
+  async ask(question: string, conversationId?: string, documentIds?: string[]) {
     const res = await fetch(`${API}/api/chat/ask`, {
       method: "POST",
       headers: { cookie: this.cookie, "content-type": "application/json" },
-      body: JSON.stringify(conversationId ? { question, conversationId } : { question }),
+      body: JSON.stringify({ question, ...(conversationId ? { conversationId } : {}), ...(documentIds ? { documentIds } : {}) }),
     });
     if (res.status !== 200) return { status: res.status, message: null as any, conversationId: null, deltas: 0 };
     let convId: string | null = null;
@@ -225,6 +225,26 @@ describe("2. Private documents", () => {
     const { conversationId } = await alice.ask("How many days of PTO do full-time employees get?");
     assert.equal((await bob.req("GET", `/chat/conversations/${conversationId}`)).status, 404);
     assert.equal((await bob.ask("hello", conversationId!)).status, 404);
+    assert.equal((await bob.req("PATCH", `/chat/conversations/${conversationId}`, { title: "mine now" })).status, 404);
+    const found = (await bob.req("GET", "/chat/conversations?q=PTO")).json.map((c: any) => c.id);
+    assert.ok(!found.includes(conversationId), "search covers only your own chats");
+  });
+
+  test("another user cannot open a cited passage", async () => {
+    const { message } = await alice.ask("How many days of PTO do full-time employees get?");
+    const chunkId = message.citations[0].chunkId;
+    const own = await alice.req("GET", `/passages/${chunkId}`);
+    assert.equal(own.status, 200);
+    assert.match(own.json.content, /PTO/);
+    assert.equal((await bob.req("GET", `/passages/${chunkId}`)).status, 404);
+  });
+
+  test("a question limited to other documents cannot use this one", async () => {
+    const bobDoc = await bob.upload("handbook-v2.pdf");
+    assert.equal(bobDoc.status, 202);
+    // Alice names Bob's document as the scope: nothing of hers or his is searched.
+    assertAbstained((await alice.ask("How many days of PTO do full-time employees get?", undefined, [bobDoc.json.documentId])).message);
+    await bob.req("DELETE", `/documents/${bobDoc.json.documentId}`);
   });
 
   test("the database itself hides rows from other users (row-level security)", async () => {
@@ -308,8 +328,10 @@ describe("3 + 5. New versions, and instructions hidden in documents", () => {
 // "When I delete a document, it's gone. Not hidden. Gone."
 describe("6. Delete means gone", () => {
   test("deleting removes versions, chunks, embeddings and files, and answers stop", async () => {
-    const { conversationId } = await alice.ask("How many days of PTO do full-time employees get?");
+    const { conversationId, message } = await alice.ask("How many days of PTO do full-time employees get?");
+    const cited = message.citations[0]?.chunkId;
     assert.equal((await alice.req("DELETE", `/documents/${handbookId}`)).status, 204);
+    if (cited) assert.equal((await alice.req("GET", `/passages/${cited}`)).status, 404, "the cited passage is gone");
 
     const left = await withUser(alice.id, async (db) => {
       const q = async (sql: string) => (await db.query(sql, [alice.id])).rows[0].n as number;
@@ -329,5 +351,33 @@ describe("6. Delete means gone", () => {
     const conv = (await alice.req("GET", `/chat/conversations/${conversationId}`)).json;
     const cites = conv.messages.flatMap((m: any) => m.citations);
     assert.ok(cites.length > 0 && cites.every((c: any) => c.removed && c.quote == null), "old answers show 'source removed', no text");
+  });
+});
+
+describe("6. Deleting the account", () => {
+  test("removes the user's documents, files, chats and the account itself", async () => {
+    const carol = new Client(`carol-${run}@acceptance.test`);
+    await carol.signup();
+    const up = await carol.upload("handbook-v1.pdf");
+    await carol.waitForVersion(up.json.documentId, 1);
+    await carol.ask("How many days of PTO do full-time employees get?");
+
+    assert.equal((await carol.req("DELETE", "/auth/me", { password: "wrong-password" })).status, 401);
+    assert.equal((await carol.req("DELETE", "/auth/me", { password: "acceptance-pass-1" })).status, 204);
+
+    const left = await withUser(carol.id, async (db) => {
+      const q = async (sql: string) => (await db.query(sql, [carol.id])).rows[0].n as number;
+      return {
+        users: await q("SELECT count(*)::int AS n FROM users WHERE id = $1"),
+        documents: await q("SELECT count(*)::int AS n FROM documents WHERE user_id = $1"),
+        chunks: await q("SELECT count(*)::int AS n FROM chunks WHERE user_id = $1"),
+        conversations: await q("SELECT count(*)::int AS n FROM conversations WHERE user_id = $1"),
+      };
+    });
+    assert.deepEqual(left, { users: 0, documents: 0, chunks: 0, conversations: 0 });
+    assert.equal((await storedFiles(carol.id)).length, 0, "no stored files");
+    assert.equal((await carol.req("GET", "/auth/me")).status, 401, "the session no longer works");
+    const again = await carol.req("POST", "/auth/login", { email: carol.email, password: "acceptance-pass-1" });
+    assert.equal(again.status, 401, "the account cannot sign in");
   });
 });
