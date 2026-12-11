@@ -6,7 +6,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-rag}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-rag}
-    ports: ["${DB_PORT:-5433}:5432"]
+    # Loopback only: for `npm run dev` and admin tools on this machine. Docker's published ports skip ufw,
+    # so 0.0.0.0 here would expose the database to the internet on a server.
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -75,7 +77,9 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args: { API_INTERNAL_URL: "http://api:4000" }
-    ports: ["${WEB_PORT:-3000}:3000"]
+    # Loopback only: put an HTTPS reverse proxy in front (README, "Deploy to a VPS"). In production the
+    # session cookie is Secure, so sign-in only works over HTTPS anyway.
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on: [api]
 
 volumes:
