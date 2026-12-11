@@ -162,11 +162,26 @@ describe("1. Grounded answers with sources, or 'not found'", () => {
   });
 
   test("overview questions get a cited summary instead of 'not found'", async () => {
-    for (const q of ["what is the doc about??", "Give me a summary of the doc"]) {
+    for (const q of ["what is the doc about??", "Give me a summary of the doc", "what is this pdf is about?", "Can you give me a summary about the pdf?"]) {
       const { message } = await alice.ask(q);
       assertAnswer(message, /PTO|paid time off/i);
       assert.ok(message.citations.length >= 3, `${q}: summary draws on several parts of the document`);
     }
+  });
+
+  test("greetings and questions about the document list are answered without searching", async () => {
+    const hi = (await alice.ask("hi")).message;
+    assert.equal(hi.abstained, false);
+    assert.equal(hi.citations.length, 0);
+    assert.match(hi.content, /only your documents/);
+    const list = (await alice.ask("What documents do I have?")).message;
+    assert.equal(list.abstained, false);
+    assert.match(list.content, /handbook/i, "names the document");
+    assert.doesNotMatch(list.content, /PTO|paid time off|\$250/i, "no document text: replies are stored in the conversation");
+  });
+
+  test("a question with two parts gets both answered", async () => {
+    assertAnswer((await alice.ask("What is the daily hotel limit and who approves flights?")).message, /\$?250[\s\S]*Director|Director[\s\S]*\$?250/i);
   });
 
   test("follow-up questions use the conversation", async () => {
