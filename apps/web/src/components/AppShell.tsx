@@ -250,7 +250,7 @@ function History({ onNavigate }: { onNavigate: () => void }) {
             }}
             placeholder="Search chats"
             aria-label="Search chats"
-            className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-subtle"
+            className="min-w-0 flex-1 bg-transparent text-fg focus-bare placeholder:text-subtle"
           />
           {searching ? (
             <Spinner className="size-3.5" />
