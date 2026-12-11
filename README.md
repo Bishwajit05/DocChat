@@ -6,6 +6,22 @@ and when the answer isn't in your documents, the app says so instead of guessing
 Built for the ViralLens take-home. Each of the six user quotes in the brief maps to a product rule
 ([CLAUDE.md](CLAUDE.md)) and to a group of acceptance tests ([Tests](#tests)).
 
+## Using it
+
+- **Sign up**, then drop files anywhere on the Documents page (several at once), or click **Try with sample
+  documents** to load the handbook and sales-report fixtures. Each upload shows its progress, then the steps
+  Uploaded → Reading → Indexing → Ready. A file named like an existing document asks whether it is a new version.
+- **Details** on a document show its summary, three suggested questions, any warnings (such as a hidden
+  instruction found on a page) and its versions. **Ask about this** opens a chat limited to that document.
+- **Chat**: the empty chat suggests questions written from your documents. While answering it shows what it is
+  doing (understanding the question, searching N documents, writing a cited answer). Click a citation number
+  or chip to open the passage beside the answer, read live from the document, with the cited sentence or
+  table row highlighted. The scope picker under the question box limits a question to chosen documents.
+- **History**: chats get a short title, are grouped by date, and can be searched (titles and your questions),
+  renamed, pinned and deleted. ⌘K / Ctrl+K starts a new chat.
+- **Account menu**: light, dark or system theme; sign out; delete the account (password required), which
+  removes every document, file and chat.
+
 ## Run it
 
 Requirements: Docker. Node 22+ for local development.
@@ -52,11 +68,11 @@ fixtures, and checks over HTTP (and directly in Postgres where the claim is abou
 | Quote | What is checked |
 |---|---|
 | Wrong answer worse than none | Cited answers with page and passage; "not found" for off-topic questions and for a table row that doesn't exist; follow-ups |
-| Private documents | Second user can't list, read, search, version, delete, ask about or open conversations; RLS hides rows even from a query with no `user_id` filter |
+| Private documents | Second user can't list, read, search, version, delete, ask about, open/rename/search conversations, open cited passages, or scope a question to them; RLS hides rows even from a query with no `user_id` filter |
 | Never an old version | v1 answers while v2 processes, then only v2 (22 days, $300); v1's chunks and file are gone |
 | Tables | Row from a table continued across pages, cited on the right page; header row kept in table chunks |
 | Hidden instructions | The injection line is flagged on page 3 and never followed |
-| Delete means gone | Documents, versions, chunks, files: 0; answers become "not found"; old citations show "source removed" with no text |
+| Delete means gone | Documents, versions, chunks, files: 0; answers become "not found"; old citations show "source removed" with no text, and the passage endpoint returns 404. Deleting the account leaves no user, documents, chunks, chats or files |
 
 ## Chunking eval: does the custom chunker earn its keep?
 
@@ -185,8 +201,9 @@ background and you allowed it (opt-in, from a button; the browser is never asked
 4. Embed: Voyage `voyage-4` (1024 dims), document title + heading path prepended for context.
 5. Activate: one transaction inserts chunks, marks the version ready, points the document at it, and deletes the
    chunks of older versions. Until then the previous version keeps answering.
-6. Summarize: Claude Haiku 5.5 writes a 2-3 sentence description for the document card; lines that look like
-   instructions to an AI are flagged on the card.
+6. Summarize: Claude Haiku 5.5 writes a 2-3 sentence description and three questions the document answers
+   (structured output; questions suggested by text inside the document are refused, and the result is cleaned
+   before it is stored). Lines that look like instructions to an AI are flagged on the card.
 
 **Retrieval**: vector search (pgvector, cosine) and keyword search (Postgres full-text) over the user's current
 versions only, fused with reciprocal rank fusion, then reranked by Voyage `rerank-3`. Chunks below a relevance
@@ -221,8 +238,14 @@ threshold are dropped; if nothing is left, the answer is "not in your documents"
    chunk, there must be at least one citation, and every number in the answer must appear in the cited text,
    the question, or the cited page/version. Anything else is replaced by "not found". The draft streams while
    it is written; the checked final message replaces it.
-6. Citations are stored as chunk ids only. Deleting or replacing a document leaves "source removed" in old
-   conversations, with no copy of its text.
+6. Citations are stored as chunk ids only. The sources panel reads the passage live from
+   `GET /api/passages/:chunkId` (owner only, `no-store`), so deleting or replacing a document leaves "source
+   removed" in old conversations, with no copy of its text.
+7. A question can carry `documentIds` (the scope picker): retrieval and overviews are limited to those of the
+   user's documents, inside the same RLS-scoped query.
+8. A new conversation is titled from the question at once, and Haiku writes a short title in parallel with the
+   answer; it is sent with the final event. Search (`GET /api/chat/conversations?q=`) matches titles and the
+   user's own questions, never answers or document text.
 
 ## Decisions and trade-offs
 

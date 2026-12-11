@@ -5,12 +5,19 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
 ## Layout
 - `apps/api`: Express 5 API (ESM, NodeNext). Entry `src/server.ts`. SQL migrations in `apps/api/migrations`.
 - `apps/web`: Next.js 16 App Router + Tailwind 4. The browser calls `/api/*`, which `next.config.ts` rewrites to the API.
+  Signed-in pages live in the `(app)` route group (`AppProvider` in `lib/app-state.tsx` + `components/AppShell.tsx`:
+  sidebar, history, account menu). Shared UI is `components/ui.tsx` (radix-ui + lucide); colours are CSS variables
+  in `globals.css` (light and `.dark`), so use the tokens (`bg-surface`, `text-muted`, `border-line`, `accent`), not raw colours.
+  Avoid `useSearchParams` (cacheComponents): the chat reads `?c=` from `window.location`.
   Next 16 differs from older versions: read `node_modules/next/dist/docs/` before using a Next API (see `apps/web/AGENTS.md`).
 - Postgres 17 + pgvector 0.8, one database for users, documents, chunks, vectors and the job queue (pg-boss).
 - Docling Serve (Docker, internal only) parses uploads into structured JSON; we chunk it ourselves.
 - Uploaded files: `services/storage.ts`, a local folder (`npm run dev`) or an S3 bucket (`STORAGE_DRIVER=s3`; Docker runs
   SeaweedFS internally, `deploy/storage/start.sh`, whose S3 user is limited to one bucket). In Alpine images use
   `127.0.0.1`, not `localhost` (it resolves to IPv6, where SeaweedFS doesn't listen).
+- Other routes: `routes/passages.ts` (a cited chunk, read live, for the sources panel), `DELETE /auth/me` (account
+  and everything in it, by FK cascade, plus files), `POST /documents/samples` (copies two fixtures in).
+  Conversations have `pinned`/`updated_at` and Haiku titles (`services/conversationTitle.ts`).
 - Pipeline: `routes/documents.ts` (upload, version, delete) -> pg-boss job -> `services/ingest.ts`
   (docling -> chunk -> embed -> store + activate in one transaction -> summary). Retrieval: `services/retrieve.ts`.
   Answering: `services/router.ts` (Haiku picks lookup / overview / library / chat; patterns are the fallback) ->
