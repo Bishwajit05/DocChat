@@ -94,10 +94,14 @@ body {
   font-size: 14px;
 }
 
-:focus-visible {
+/* .focus-bare: a field inside a box that shows the focus itself (focus-within), so it doesn't get a second ring. */
+:focus-visible:not(.focus-bare) {
   outline: none;
   box-shadow: var(--ring);
   border-radius: 8px;
+}
+.focus-bare:focus-visible {
+  outline: none;
 }
 
 ::selection {
