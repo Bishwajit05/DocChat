@@ -30,6 +30,8 @@ export type RetrieveOptions = {
   search?: "hybrid" | "vector" | "keyword";
   /** Rerank and apply the relevance cutoff. Default: true when a reranker is configured. */
   rerank?: boolean;
+  /** Search only these documents (the user's "ask about" choice). Default: all of the user's documents. */
+  documentIds?: string[];
 };
 
 export async function retrieve(userId: string, query: string, opts: RetrieveOptions = {}): Promise<RetrievedChunk[]> {
@@ -48,7 +50,7 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
     const { rows } = await db.query<RetrievedChunk & { fused_score: number }>(
       `WITH active AS (
          SELECT current_version_id AS vid FROM documents
-          WHERE user_id = $1 AND current_version_id IS NOT NULL
+          WHERE user_id = $1 AND current_version_id IS NOT NULL AND ($7::uuid[] IS NULL OR id = ANY($7::uuid[]))
        ),
        vec AS (
          SELECT id, row_number() OVER (ORDER BY dist) AS r FROM (
@@ -85,7 +87,7 @@ export async function retrieve(userId: string, query: string, opts: RetrieveOpti
          JOIN documents d ON d.id = c.document_id
          JOIN document_versions v ON v.id = c.version_id
         ORDER BY f.fused_score DESC`,
-      [userId, `[${queryVector!.join(",")}]`, query, candidates, search !== "keyword", search !== "vector"],
+      [userId, `[${queryVector!.join(",")}]`, query, candidates, search !== "keyword", search !== "vector", opts.documentIds?.length ? opts.documentIds : null],
     );
     return rows;
   });
@@ -174,15 +176,16 @@ export const OVERVIEW_BUDGET = 30_000;
 
 export async function overviewChunks(
   userId: string,
-  opts: { titles?: string[]; maxDocs?: number; budget?: number } = {},
+  opts: { titles?: string[]; maxDocs?: number; budget?: number; documentIds?: string[] } = {},
 ): Promise<{ chunks: RetrievedChunk[]; whole: boolean }> {
   const maxDocs = opts.maxDocs ?? 3;
   const budget = opts.budget ?? OVERVIEW_BUDGET;
   return withUser(userId, async (db) => {
     const { rows: docs } = await db.query<{ id: string; title: string; vid: string }>(
       `SELECT id, title, current_version_id AS vid FROM documents
-        WHERE user_id = $1 AND current_version_id IS NOT NULL ORDER BY updated_at DESC`,
-      [userId],
+        WHERE user_id = $1 AND current_version_id IS NOT NULL AND ($2::uuid[] IS NULL OR id = ANY($2::uuid[]))
+        ORDER BY updated_at DESC`,
+      [userId, opts.documentIds?.length ? opts.documentIds : null],
     );
     // The documents the question is about; otherwise the most recently updated ones.
     const named = opts.titles?.length ? docs.filter((d) => opts.titles!.includes(d.title)) : [];

@@ -7,6 +7,7 @@ import { authRouter } from "./routes/auth.js";
 import { documentsRouter } from "./routes/documents.js";
 import { chatRouter } from "./routes/chat.js";
 import { searchRouter } from "./routes/search.js";
+import { passagesRouter } from "./routes/passages.js";
 import { pool } from "./db/pool.js";
 import { HttpError } from "./lib/http.js";
 import { logger } from "./lib/logger.js";
@@ -27,6 +28,7 @@ export function createApp() {
   app.use("/api/documents", documentsRouter);
   app.use("/api/chat", chatRouter);
   app.use("/api/search", searchRouter);
+  app.use("/api/passages", passagesRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 

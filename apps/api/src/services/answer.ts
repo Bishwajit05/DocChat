@@ -61,7 +61,11 @@ export type AnswerEvents = {
   /** Draft text as it streams. The final result replaces it (it may become an abstention). */
   onDelta?: (text: string) => void;
   onSources?: (count: number) => void;
+  /** How the question will be handled, as soon as the router decides (for the UI's progress line). */
+  onRoute?: (intent: Intent, documents: number) => void;
   signal?: AbortSignal;
+  /** Answer only from these documents. Default: all of the user's documents. */
+  documentIds?: string[];
 };
 
 const client = anthropicClient();
@@ -83,38 +87,43 @@ export function unsupportedNumbers(answer: string, allowed: string[]): string[] 
 const abstain = (reason: AnswerResult["reason"]): AnswerResult => ({ text: NOT_FOUND_MESSAGE, abstained: true, reason, citations: [] });
 
 export async function answerQuestion(userId: string, question: string, history: Turn[], ev: AnswerEvents = {}): Promise<AnswerResult> {
-  const docs = await listDocuments(userId);
+  const all = await listDocuments(userId);
+  const scope = ev.documentIds?.length ? new Set(ev.documentIds) : null;
+  // The scope narrows what is searched and summarised; the document list ("what files do I have?") stays complete.
+  const docs = scope ? all.filter((d) => scope.has(d.id)) : all;
+  const documentIds = scope ? [...scope] : undefined;
   // Most questions are a single, standalone search. Start that search with the user's own words while the router
   // decides, so routing adds no wait in the common case; it is used only if the router agrees it is that case.
   const fresh = history.length === 0;
-  const speculative = fresh && docs.some((d) => d.ready) ? retrieve(userId, question).catch(() => null) : Promise.resolve(null);
+  const speculative = fresh && docs.some((d) => d.ready) ? retrieve(userId, question, { documentIds }).catch(() => null) : Promise.resolve(null);
   const route = await routeQuestion(question, history, docs.filter((d) => d.ready).map((d) => d.title));
   const info = { intent: route.intent, by: route.by, queries: route.queries.length };
+  ev.onRoute?.(route.intent, docs.filter((d) => d.ready).length);
 
-  if (route.intent === "chat") return { ...reply(chatReply(docs), ev), route: info };
-  if (route.intent === "library") return { ...reply(libraryReply(docs), ev), route: info };
+  if (route.intent === "chat") return { ...reply(chatReply(all), ev), route: info };
+  if (route.intent === "library") return { ...reply(libraryReply(all), ev), route: info };
 
   if (route.intent === "overview") {
     // The router names documents; the fallback has only the question, so match titles in it too.
     const titles = route.documents.length
       ? route.documents
       : docs.filter((d) => d.ready && matchKey(d.title).length >= 3 && question.toLowerCase().includes(matchKey(d.title))).map((d) => d.title);
-    const { chunks, whole } = await overviewChunks(userId, { titles });
+    const { chunks, whole } = await overviewChunks(userId, { titles, documentIds });
     ev.onSources?.(chunks.length);
     const result = await answerFromChunks(question, chunks, history, ev, { overview: whole ? "whole" : "sections" });
     return { ...result, route: { ...info, whole } };
   }
 
   const early = fresh && route.queries.length === 1 ? await speculative : null;
-  const chunks = early ?? (await searchAll(userId, route.queries));
+  const chunks = early ?? (await searchAll(userId, route.queries, documentIds));
   ev.onSources?.(chunks.length);
   return { ...(await answerFromChunks(question, chunks, history, ev)), route: info };
 }
 
 /** One search per query, merged by taking each search's best remaining result in turn (no duplicates). */
-async function searchAll(userId: string, queries: string[], topK = 8): Promise<RetrievedChunk[]> {
-  if (queries.length === 1) return retrieve(userId, queries[0]!);
-  const lists = await Promise.all(queries.map((q) => retrieve(userId, q)));
+async function searchAll(userId: string, queries: string[], documentIds?: string[], topK = 8): Promise<RetrievedChunk[]> {
+  if (queries.length === 1) return retrieve(userId, queries[0]!, { documentIds });
+  const lists = await Promise.all(queries.map((q) => retrieve(userId, q, { documentIds })));
   return interleave(lists, topK);
 }
 
@@ -133,12 +142,12 @@ export function interleave<T extends { chunkId: string }>(lists: T[][], limit: n
   return out;
 }
 
-type DocInfo = { title: string; ready: boolean; versionNo: number | null; pageCount: number | null; processing: boolean };
+type DocInfo = { id: string; title: string; ready: boolean; versionNo: number | null; pageCount: number | null; processing: boolean };
 
 async function listDocuments(userId: string): Promise<DocInfo[]> {
   return withUser(userId, async (db) => {
     const { rows } = await db.query<DocInfo>(
-      `SELECT d.title, v.id IS NOT NULL AS ready, v.version_no AS "versionNo", v.page_count AS "pageCount",
+      `SELECT d.id, d.title, v.id IS NOT NULL AS ready, v.version_no AS "versionNo", v.page_count AS "pageCount",
               EXISTS (SELECT 1 FROM document_versions p WHERE p.document_id = d.id AND p.status IN ('pending', 'processing')) AS processing
          FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
         WHERE d.user_id = $1 ORDER BY d.updated_at DESC`,
