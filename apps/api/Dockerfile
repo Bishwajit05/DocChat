@@ -14,6 +14,8 @@ COPY --from=build /repo/node_modules /app/node_modules
 COPY --from=build /repo/apps/api/package.json ./
 COPY --from=build /repo/apps/api/dist ./dist
 COPY --from=build /repo/apps/api/migrations ./migrations
+# Sample documents for "Try with sample documents" (synthetic test files).
+COPY fixtures/handbook-v1.pdf fixtures/sales-report.pdf /app/fixtures/
 RUN mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 EXPOSE 4000

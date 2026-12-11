@@ -165,9 +165,12 @@ async function storeAndActivate(
 async function setSummary(userId: string, version: VersionRow, chunks: Chunk[]) {
   const outline = [...new Set(chunks.map((c) => c.headingPath).filter((h): h is string => !!h))];
   const text = chunks.map((c) => c.content).join("\n\n");
-  const summary = await summarizeDocument(version.title, outline, text);
-  if (summary) {
-    await withUser(userId, (db) => db.query("UPDATE document_versions SET summary = $2 WHERE id = $1", [version.id, summary]));
+  const { summary, questions } = await summarizeDocument(version.title, outline, text);
+  if (summary || questions.length) {
+    // Stored on the version, so they go when the version or document is deleted.
+    await withUser(userId, (db) =>
+      db.query("UPDATE document_versions SET summary = $2, suggestions = $3 WHERE id = $1", [version.id, summary, JSON.stringify(questions)]),
+    );
   }
 }
 

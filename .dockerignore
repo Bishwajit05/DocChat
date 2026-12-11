@@ -5,3 +5,5 @@
 .git
 uploads
 *.pdf
+!fixtures/handbook-v1.pdf
+!fixtures/sales-report.pdf

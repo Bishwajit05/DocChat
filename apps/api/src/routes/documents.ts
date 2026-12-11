@@ -1,4 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
@@ -31,7 +34,7 @@ documentsRouter.get("/", async (req, res) => {
       `SELECT d.id, d.title, d.updated_at AS "updatedAt",
               CASE WHEN v.id IS NULL THEN NULL ELSE json_build_object(
                 'id', v.id, 'versionNo', v.version_no, 'filename', v.filename, 'pageCount', v.page_count,
-                'summary', v.summary, 'warnings', v.warnings, 'readyAt', v.ready_at) END AS current,
+                'summary', v.summary, 'suggestions', v.suggestions, 'warnings', v.warnings, 'readyAt', v.ready_at) END AS current,
               (SELECT json_build_object('id', p.id, 'versionNo', p.version_no, 'filename', p.filename,
                                         'status', p.status, 'stage', p.stage, 'error', p.error)
                  FROM document_versions p
@@ -51,25 +54,58 @@ documentsRouter.get("/", async (req, res) => {
 // Body: multipart `file`; optional `documentId` (upload as a new version of that document);
 // optional `asNew=true` (skip the "same title already exists" check).
 documentsRouter.post("/", upload.single("file"), async (req, res) => {
-  const userId = uid(req);
   const file = req.file;
   if (!file) throw new HttpError(400, "No file uploaded");
-  const filename = decodeFilename(file.originalname);
-  const detected = detectKind(filename, file.buffer);
+  const documentId = req.body?.documentId ? uuid.parse(req.body.documentId) : null;
+  const result = await addUpload(uid(req), decodeFilename(file.originalname), file.buffer, {
+    documentId,
+    asNew: req.body?.asNew === "true",
+  });
+  if ("existing" in result) return res.status(409).json(result);
+  res.status(202).json(result);
+});
+
+// ---------- sample documents: try the app without your own files ----------
+// The synthetic handbook and sales report from fixtures/, added as ordinary documents the user can delete.
+const SAMPLES_DIR = process.env.SAMPLES_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures");
+const SAMPLES = ["handbook-v1.pdf", "sales-report.pdf"];
+
+documentsRouter.post("/samples", async (req, res) => {
+  const added: string[] = [];
+  const skipped: string[] = [];
+  for (const name of SAMPLES) {
+    const buffer = await fs.readFile(path.join(SAMPLES_DIR, name)).catch(() => null);
+    if (!buffer) throw new HttpError(503, "Sample documents aren't available on this server.");
+    const result = await addUpload(uid(req), name, buffer, { documentId: null, asNew: false });
+    ("existing" in result ? skipped : added).push(titleFromFilename(name));
+  }
+  res.status(202).json({ added, skipped });
+});
+
+type Added = { documentId: string; versionId: string; versionNo: number };
+type SameTitle = { error: string; code: "possible_new_version"; existing: { id: string; title: string } | undefined };
+
+/** Store the file, create the document (or version) and queue ingestion. */
+async function addUpload(
+  userId: string,
+  filename: string,
+  buffer: Buffer,
+  opts: { documentId: string | null; asNew: boolean },
+): Promise<Added | SameTitle> {
+  const detected = detectKind(filename, buffer);
   if ("error" in detected) throw new HttpError(415, detected.error, "unsupported_file");
 
-  const documentId = req.body?.documentId ? uuid.parse(req.body.documentId) : null;
-  const asNew = req.body?.asNew === "true";
-  const sha256 = crypto.createHash("sha256").update(file.buffer).digest("hex");
+  const { documentId, asNew } = opts;
+  const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
   const title = titleFromFilename(filename);
   const key_ = matchKey(title);
   const versionId = crypto.randomUUID();
   const key = storageKey(userId, versionId);
 
   // Write the file first; if the DB transaction fails we remove it again.
-  await saveFile(key, file.buffer);
+  await saveFile(key, buffer);
   try {
-    const result = await withUser(userId, async (db) => {
+    return await withUser(userId, async (db) => {
       let docId = documentId;
       if (docId) {
         const { rowCount } = await db.query("SELECT 1 FROM documents WHERE id = $1 FOR UPDATE", [docId]);
@@ -107,13 +143,12 @@ documentsRouter.post("/", upload.single("file"), async (req, res) => {
          VALUES ($1, $2, $3, (SELECT coalesce(max(version_no), 0) + 1 FROM document_versions WHERE document_id = $2),
                  $4, $5, $6, $7, $8, 'queued')
          RETURNING version_no`,
-        [versionId, docId, userId, filename, MIME[detected.kind], file.size, sha256, key],
+        [versionId, docId, userId, filename, MIME[detected.kind], buffer.length, sha256, key],
       );
       const jobId = await enqueueIngest(db, { versionId, userId });
       await db.query("UPDATE document_versions SET job_id = $2 WHERE id = $1", [versionId, jobId]);
       return { documentId: docId, versionId, versionNo: rows[0]!.version_no };
     });
-    res.status(202).json(result);
   } catch (err) {
     await deleteFile(key).catch(() => {});
     if (err instanceof HttpError && err.code === "possible_new_version") {
@@ -124,11 +159,11 @@ documentsRouter.post("/", upload.single("file"), async (req, res) => {
           [userId, key_],
         ),
       );
-      return res.status(409).json({ error: err.message, code: err.code, existing: match.rows[0] });
+      return { error: err.message, code: "possible_new_version", existing: match.rows[0] };
     }
     throw err;
   }
-});
+}
 
 // ---------- detail ----------
 documentsRouter.get("/:id", async (req, res) => {
@@ -139,6 +174,7 @@ documentsRouter.get("/:id", async (req, res) => {
               coalesce((SELECT json_agg(json_build_object(
                   'id', v.id, 'versionNo', v.version_no, 'filename', v.filename, 'status', v.status,
                   'stage', v.stage, 'error', v.error, 'pageCount', v.page_count, 'sizeBytes', v.size_bytes,
+                  'summary', v.summary, 'warnings', v.warnings,
                   'createdAt', v.created_at, 'readyAt', v.ready_at) ORDER BY v.version_no DESC)
                 FROM document_versions v WHERE v.document_id = d.id), '[]') AS versions
          FROM documents d WHERE d.id = $1`,
