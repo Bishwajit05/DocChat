@@ -194,11 +194,24 @@ threshold are dropped; if nothing is left, the answer is "not in your documents"
 
 **Answering** (`services/answer.ts`, streamed to the browser as server-sent events):
 
-1. Follow-ups ("and for meals?") are rewritten into a standalone search query by Haiku, using the last few turns.
-2. Questions about a whole document ("what is this doc about?", "summarize it") match no single passage, so
-   they skip search and the cutoff: the app hands over up to 8 passages spread across the document in reading
-   order (the one the question names, or the most recent ones). The answer is still cited and checked the same way.
-   Specific questions ("what does the handbook say about PTO?") always go through search.
+1. **Routing** (`services/router.ts`). One Haiku call, with structured output, reads the question, the last few
+   turns and the document titles (never document text) and returns an intent, the documents it names, and 1–3
+   standalone search queries (follow-ups like "and for meals?" resolved, two-part questions split):
+   - *lookup*: hybrid search, one per query, merged. For a new single-search question, the search with the
+     user's own words starts while the router decides, so routing adds no wait in that common case.
+   - *overview* ("what is this pdf about?"): no search and no cutoff. A document that fits a 30K-token budget
+     is sent whole, in reading order; a longer one sends the first passage of every section, then evenly spaced
+     passages to fill the budget. Still cited and checked like any answer.
+   - *library* ("what documents do I have?"): answered from the document list (titles, versions, pages,
+     processing), with no document text, since replies are stored in the conversation.
+   - *chat* ("hi", "what can you do?"): a fixed reply.
+   If the router fails or takes over 4 s, a pattern matcher decides between lookup and overview, as before.
+   This follows the router pattern of LlamaIndex's `RouterQueryEngine` (summary engine vs vector engine), and
+   Anthropic's advice to skip retrieval when a document fits in the prompt.
+2. `npm run eval:router` checks routing on 38 labelled questions ([results](docs/eval/router-eval.md)): the
+   router gets the intent right for 38/38, the old patterns 22/38; follow-ups and two-part questions 12/12 vs
+   9/12. It costs a few cents and takes about 1.3 s per question (median), which the early search hides for
+   most lookups.
 3. No evidence above the cutoff: answer "not found" without calling the model.
 4. Otherwise each chunk goes to Claude (`claude-sonnet-5-5`) as a `search_result` block with citations enabled,
    so document text is delimited data, never part of the instructions. The system prompt says to answer only

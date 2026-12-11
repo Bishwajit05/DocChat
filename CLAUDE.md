@@ -13,6 +13,8 @@ Chat-with-your-documents app built on RAG (retrieval-augmented generation). Type
   `127.0.0.1`, not `localhost` (it resolves to IPv6, where SeaweedFS doesn't listen).
 - Pipeline: `routes/documents.ts` (upload, version, delete) -> pg-boss job -> `services/ingest.ts`
   (docling -> chunk -> embed -> store + activate in one transaction -> summary). Retrieval: `services/retrieve.ts`.
+  Answering: `services/router.ts` (Haiku picks lookup / overview / library / chat; patterns are the fallback) ->
+  `services/answer.ts`. `npm run eval:router` checks routing; keep its cases passing when changing the router.
 - `fixtures/`: synthetic test documents (handbook v1/v2: PTO 15 -> 22 days, hotel $250 -> $300, hidden injection line).
 
 ## Commands
