@@ -137,10 +137,8 @@ before(async () => {
 });
 
 after(async () => {
-  for (const c of [alice, bob]) {
-    const { json } = await c.req("GET", "/documents");
-    for (const d of json ?? []) await c.req("DELETE", `/documents/${d.id}`);
-  }
+  // Deleting the account removes its documents, files and chats too, so test runs leave nothing behind.
+  for (const c of [alice, bob]) if (c.id) await c.req("DELETE", "/auth/me", { password: "Acceptance-pass-1" });
   await pool.end();
 });
 
