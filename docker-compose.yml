@@ -17,9 +17,11 @@ services:
       retries: 30
 
   # Layout- and table-aware parsing. CPU image (~6 GB); the first parse loads models (~20 s).
+  # Pinned: a new Docling can split tables or pages differently (see the chunker gotchas in CLAUDE.md).
+  # To upgrade, change the tag and run `npm run eval:chunking`.
   # No port is published: only the API can reach it.
   docling:
-    image: quay.io/docling-project/docling-serve-cpu:latest
+    image: quay.io/docling-project/docling-serve-cpu:v1.41.0
     restart: unless-stopped
     environment:
       # Async task state lives in-process; more than one worker gives "task not found" when polling.
