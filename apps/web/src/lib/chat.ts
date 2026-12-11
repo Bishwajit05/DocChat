@@ -1,20 +1,31 @@
 import { ApiError } from "./api";
-import type { ChatMessage } from "./types";
+import type { ChatMessage, Intent } from "./types";
 
 export type AskHandlers = {
   onConversation: (id: string) => void;
+  onRoute?: (intent: Intent, documents: number) => void;
   onSources: (count: number) => void;
   onDelta: (text: string) => void;
-  onFinal: (message: ChatMessage) => void;
+  onFinal: (message: ChatMessage, conversationTitle: string | null) => void;
 };
 
 /** POST a question and read the server-sent events from the response body. */
-export async function ask(question: string, conversationId: string | null, h: AskHandlers, signal?: AbortSignal) {
+export async function ask(
+  question: string,
+  conversationId: string | null,
+  h: AskHandlers,
+  opts: { signal?: AbortSignal; documentIds?: string[] } = {},
+) {
+  const { signal, documentIds } = opts;
   const res = await fetch("/api/chat/ask", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(conversationId ? { question, conversationId } : { question }),
+    body: JSON.stringify({
+      question,
+      ...(conversationId ? { conversationId } : {}),
+      ...(documentIds?.length ? { documentIds } : {}),
+    }),
     signal,
   });
   if (!res.ok || !res.body) {
@@ -37,11 +48,12 @@ export async function ask(question: string, conversationId: string | null, h: As
       if (!event || data === undefined) continue;
       const payload = JSON.parse(data);
       if (event === "meta") h.onConversation(payload.conversationId);
+      else if (event === "route") h.onRoute?.(payload.intent, payload.documents);
       else if (event === "sources") h.onSources(payload.count);
       else if (event === "delta") h.onDelta(payload.text);
       else if (event === "final") {
         finished = true;
-        h.onFinal(payload.message);
+        h.onFinal(payload.message, payload.conversationTitle ?? null);
       } else if (event === "error") throw new ApiError(500, payload.error);
     }
   }
