@@ -15,7 +15,8 @@
     "test": "npm test -w @rag/api",
     "test:acceptance": "npm run test:acceptance -w @rag/api",
     "eval:chunking": "npm run eval:chunking -w @rag/api --",
-    "eval:rag": "npm run eval:rag -w @rag/api --"
+    "eval:rag": "npm run eval:rag -w @rag/api --",
+    "eval:router": "npm run eval:router -w @rag/api --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
