@@ -241,7 +241,7 @@ export default function DocumentsPage() {
                     onChange={(e) => setFilter(e.target.value)}
                     placeholder="Filter"
                     aria-label="Filter documents"
-                    className="w-32 bg-transparent outline-none placeholder:text-subtle"
+                    className="w-32 bg-transparent focus-bare placeholder:text-subtle"
                   />
                 </label>
               )}
