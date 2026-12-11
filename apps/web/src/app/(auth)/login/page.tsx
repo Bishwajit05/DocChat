@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { AuthForm } from "../AuthForm";
 
-export default function LoginPage() {
+export const metadata: Metadata = { title: "Sign in" };
+
+export default function Page() {
   return <AuthForm mode="login" />;
 }
