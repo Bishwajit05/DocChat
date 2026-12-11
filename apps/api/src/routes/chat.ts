@@ -121,6 +121,7 @@ chatRouter.post("/ask", async (req, res) => {
       onSources: (count) => send("sources", { count }),
       onDelta: (text) => send("delta", { text }),
     });
+    logger.info({ route: result.route, abstained: result.abstained, reason: result.reason }, "answered"); // no text
     const saved = await withUser(userId, async (db) => {
       await db.query(`INSERT INTO messages (conversation_id, user_id, role, content) VALUES ($1, $2, 'user', $3)`, [
         convId,

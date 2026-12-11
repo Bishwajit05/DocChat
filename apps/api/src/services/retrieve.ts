@@ -7,7 +7,6 @@ import { withUser } from "../db/pool.js";
 import { env } from "../env.js";
 import { logger } from "../lib/logger.js";
 import { embed, rerank, rerankAvailable } from "./voyage.js";
-import { matchKey } from "./title.js";
 
 export type RetrievedChunk = {
   chunkId: string;
@@ -136,39 +135,69 @@ const OVERVIEW = [
 
 export const isOverviewQuestion = (q: string) => OVERVIEW.some((re) => re.test(q));
 
+export type OverviewChunk = { id: string; ordinal: number; tokens: number; heading: string | null };
+
+/**
+ * Which passages of one document to read for an overview, within a token budget:
+ *   - the whole document when it fits;
+ *   - otherwise the first passage of every section (heading) in order, then evenly spaced passages to fill.
+ * Returns ids in reading order, and whether that is the whole document.
+ */
+export function selectOverviewChunks(list: OverviewChunk[], budget: number): { ids: string[]; whole: boolean } {
+  const sorted = [...list].sort((a, b) => a.ordinal - b.ordinal);
+  const total = sorted.reduce((n, c) => n + c.tokens, 0);
+  if (total <= budget) return { ids: sorted.map((c) => c.id), whole: true };
+
+  const chosen = new Set<string>();
+  let used = 0;
+  const take = (c: OverviewChunk) => {
+    if (chosen.has(c.id) || used + c.tokens > budget) return;
+    chosen.add(c.id);
+    used += c.tokens;
+  };
+  // 1. Every section's opening passage, so no part of the document is missing from the overview.
+  let lastHeading: string | null | undefined;
+  for (const c of sorted) {
+    if (c.heading !== lastHeading) take(c);
+    lastHeading = c.heading;
+  }
+  // 2. Fill what's left with passages spread evenly through the document.
+  const rest = sorted.filter((c) => !chosen.has(c.id));
+  const room = Math.max(1, Math.floor((budget - used) / Math.max(1, Math.round(total / sorted.length))));
+  const step = Math.max(1, rest.length / room);
+  for (let i = 0; i < rest.length && used < budget; i += step) take(rest[Math.floor(i)]!);
+  return { ids: sorted.filter((c) => chosen.has(c.id)).map((c) => c.id), whole: false };
+}
+
+/** Token budget for an overview, shared across the documents it covers (~30K tokens of Sonnet input is ~6 cents). */
+export const OVERVIEW_BUDGET = 30_000;
+
 export async function overviewChunks(
   userId: string,
-  question: string,
-  opts: { perDoc?: number; maxDocs?: number } = {},
-): Promise<RetrievedChunk[]> {
-  const perDoc = opts.perDoc ?? 8;
+  opts: { titles?: string[]; maxDocs?: number; budget?: number } = {},
+): Promise<{ chunks: RetrievedChunk[]; whole: boolean }> {
   const maxDocs = opts.maxDocs ?? 3;
+  const budget = opts.budget ?? OVERVIEW_BUDGET;
   return withUser(userId, async (db) => {
     const { rows: docs } = await db.query<{ id: string; title: string; vid: string }>(
       `SELECT id, title, current_version_id AS vid FROM documents
         WHERE user_id = $1 AND current_version_id IS NOT NULL ORDER BY updated_at DESC`,
       [userId],
     );
-    // Prefer documents the question names ("summarize the handbook"); otherwise the most recent ones.
-    const q = question.toLowerCase();
-    const named = docs.filter((d) => {
-      const key = matchKey(d.title);
-      return key.length >= 3 && q.includes(key);
-    });
+    // The documents the question is about; otherwise the most recently updated ones.
+    const named = opts.titles?.length ? docs.filter((d) => opts.titles!.includes(d.title)) : [];
     const chosen = (named.length ? named : docs).slice(0, maxDocs);
-    if (chosen.length === 0) return [];
+    if (chosen.length === 0) return { chunks: [], whole: false };
 
-    const { rows: all } = await db.query<{ id: string; documentId: string; ordinal: number }>(
-      `SELECT id, document_id AS "documentId", ordinal FROM chunks
-        WHERE user_id = $1 AND version_id = ANY($2::uuid[]) ORDER BY document_id, ordinal`,
+    const { rows: all } = await db.query<OverviewChunk & { documentId: string }>(
+      `SELECT id, document_id AS "documentId", ordinal, coalesce(token_count, ceil(length(content) / 4.0)::int) AS tokens,
+              heading_path AS heading
+         FROM chunks WHERE user_id = $1 AND version_id = ANY($2::uuid[]) ORDER BY document_id, ordinal`,
       [userId, chosen.map((d) => d.vid)],
     );
-    const pick: string[] = [];
-    for (const d of chosen) {
-      const list = all.filter((c) => c.documentId === d.id);
-      const step = Math.max(1, list.length / perDoc);
-      for (let i = 0; i < Math.min(perDoc, list.length); i++) pick.push(list[Math.floor(i * step)]!.id);
-    }
+    const perDoc = Math.floor(budget / chosen.length);
+    const picks = chosen.map((d) => selectOverviewChunks(all.filter((c) => c.documentId === d.id), perDoc));
+    const pick = picks.flatMap((p) => p.ids);
     const { rows } = await db.query<RetrievedChunk>(
       `SELECT c.id AS "chunkId", c.document_id AS "documentId", d.title AS "documentTitle", v.version_no AS "versionNo",
               c.kind, c.page_start AS "pageStart", c.page_end AS "pageEnd", c.heading_path AS "headingPath",
@@ -180,6 +209,6 @@ export async function overviewChunks(
         ORDER BY d.updated_at DESC, c.ordinal`,
       [userId, pick],
     );
-    return rows;
+    return { chunks: rows, whole: picks.every((p) => p.whole) };
   });
 }

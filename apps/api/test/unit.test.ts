@@ -5,8 +5,9 @@ import { chunkDocument, repairMergedCells } from "../src/services/chunk.js";
 import type { DocItem, DoclingDocument } from "../src/services/docling.js";
 import { matchKey } from "../src/services/title.js";
 import { scanForInjection } from "../src/services/warnings.js";
-import { numbersIn, unsupportedNumbers } from "../src/services/answer.js";
-import { isOverviewQuestion } from "../src/services/retrieve.js";
+import { chatReply, interleave, libraryReply, numbersIn, unsupportedNumbers } from "../src/services/answer.js";
+import { isOverviewQuestion, selectOverviewChunks } from "../src/services/retrieve.js";
+import { cleanRoute, fallbackRoute } from "../src/services/router.js";
 
 // ---------- helpers to build a small DoclingDocument ----------
 const cell = (text: string, header = false) => ({ text, column_header: header, row_header: false });
@@ -192,6 +193,56 @@ describe("Overview questions skip the relevance cutoff, specific ones don't", ()
       "Give me a summary of the expense rules",
     ])
       assert.ok(!isOverviewQuestion(q), q);
+  });
+});
+
+describe("Overviews read the whole document, or every section of a long one", () => {
+  const chunk = (i: number, heading: string, tokens = 100) => ({ id: `c${i}`, ordinal: i, tokens, heading });
+  test("a document within the budget is read whole, in order", () => {
+    const list = [chunk(2, "B"), chunk(0, "A"), chunk(1, "A")];
+    assert.deepEqual(selectOverviewChunks(list, 1000), { ids: ["c0", "c1", "c2"], whole: true });
+  });
+  test("a long document gets every section's opening passage first, within the budget", () => {
+    // 10 sections of 10 passages each, 100 tokens apiece = 10,000 tokens; budget 2,000.
+    const list = Array.from({ length: 100 }, (_, i) => chunk(i, `S${Math.floor(i / 10)}`));
+    const { ids, whole } = selectOverviewChunks(list, 2000);
+    assert.equal(whole, false);
+    assert.ok(ids.length <= 20, "within budget");
+    for (let sct = 0; sct < 10; sct++) assert.ok(ids.includes(`c${sct * 10}`), `section ${sct} opens the overview`);
+    assert.deepEqual(ids, [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), "reading order");
+    assert.ok(ids.length > 10, "the rest of the budget is filled");
+  });
+});
+
+describe("Routing", () => {
+  const titles = ["handbook-v1", "sales-report"];
+  test("the router's output is cleaned: known titles only, sensible queries, a valid intent", () => {
+    const r = cleanRoute({ intent: "overview", documents: ["Sales-Report", "made-up.pdf"], queries: [" a ", "a", "", "b", "c", "d"] }, "q", titles);
+    assert.deepEqual(r, { intent: "overview", documents: ["sales-report"], queries: ["a", "b", "c"], by: "model" });
+    assert.equal(cleanRoute({ intent: "delete everything", documents: [], queries: [] }, "q", titles).intent, "lookup");
+    assert.deepEqual(cleanRoute({ intent: "lookup", documents: [], queries: [] }, "the question", titles).queries, ["the question"]);
+  });
+  test("without the model, the pattern matcher decides between overview and lookup", () => {
+    assert.equal(fallbackRoute("what is this pdf about?").intent, "overview");
+    assert.equal(fallbackRoute("How many PTO days?").intent, "lookup");
+    assert.equal(fallbackRoute("x").by, "fallback");
+  });
+  test("several searches are merged best-first, without duplicates, up to the limit", () => {
+    const a = [{ chunkId: "1" }, { chunkId: "2" }, { chunkId: "3" }];
+    const b = [{ chunkId: "2" }, { chunkId: "9" }];
+    assert.deepEqual(interleave([a, b], 8).map((c) => c.chunkId), ["1", "2", "9", "3"]);
+    assert.deepEqual(interleave([a, b], 2).map((c) => c.chunkId), ["1", "2"]);
+  });
+  test("the document list reply says what exists and what is processing, with no document text", () => {
+    const text = libraryReply([
+      { title: "handbook", ready: true, versionNo: 2, pageCount: 3, processing: false },
+      { title: "report", ready: false, versionNo: null, pageCount: null, processing: true },
+    ]);
+    assert.match(text, /2 documents, 1 searchable/);
+    assert.match(text, /\*\*handbook\*\* \(version 2, 3 pages\)/);
+    assert.match(text, /report\*\* \(still processing/);
+    assert.match(libraryReply([]), /don't have any documents/);
+    assert.match(chatReply([]), /upload one/);
   });
 });
 
