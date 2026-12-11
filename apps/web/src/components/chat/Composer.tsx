@@ -93,7 +93,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
         placeholder={placeholder}
         disabled={disabled}
         aria-label="Your question"
-        className="field-sizing-content block max-h-48 min-h-10 w-full resize-none bg-transparent px-1.5 py-1 text-[15px] leading-relaxed outline-none placeholder:text-subtle disabled:opacity-60"
+        className="field-sizing-content block max-h-48 min-h-10 w-full resize-none bg-transparent px-1.5 py-1 text-[15px] leading-relaxed focus-bare placeholder:text-subtle disabled:opacity-60"
       />
       <div className="mt-1.5 flex items-center gap-2">
         {picker}
